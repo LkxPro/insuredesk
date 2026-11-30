@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { httpBatchLink } from "@trpc/client";
 import { endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from "date-fns";
 import { MemoryRouter } from "react-router";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/contexts/AuthContext";
 import { trpc } from "@/lib/trpc";
 import { TEST_ROLES } from "@/test/roles";
@@ -47,8 +47,7 @@ function userWith(permissions: Permission[]): AuthUser {
   };
 }
 
-const TODAY = format(new Date(), "yyyy-MM-dd");
-const TOMORROW = format(new Date(new Date().setDate(new Date().getDate() + 1)), "yyyy-MM-dd");
+const TODAY = "2026-11-30";
 
 const canned = {
   grid: {
@@ -156,8 +155,14 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00`));
   auth.user = userWith(TEST_ROLES.CS_MANAGER.permissions as Permission[]);
   calls = [];
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("schedule grid", () => {
@@ -222,17 +227,20 @@ describe("schedule grid", () => {
     expect(await screen.findAllByRole("grid")).toHaveLength(2);
   });
 
-  it("sets a shift from an empty cell and clears an existing cell", async () => {
+  it("sets and clears shifts on the last day of the month without showing next month", async () => {
     renderPage();
     await screen.findByText("张客服");
 
-    const emptyCell = screen.getByRole("button", { name: `设置 王客服 ${TOMORROW} 排班：未排班` });
+    expect(
+      screen.queryByRole("button", { name: "设置 王客服 2026-12-01 排班：未排班" }),
+    ).not.toBeInTheDocument();
+    const emptyCell = screen.getByRole("button", { name: `设置 王客服 ${TODAY} 排班：未排班` });
     fireEvent.pointerDown(emptyCell, { button: 0, ctrlKey: false, pointerId: 1 });
     fireEvent.click(emptyCell);
     fireEvent.click(await screen.findByRole("menuitem", { name: "全班 09:00–18:00" }));
     await waitFor(() =>
       expect(calls.find((call) => call.path === "schedule.create")?.input).toEqual({
-        date: TOMORROW,
+        date: TODAY,
         userId: "wang",
         shiftId: "full",
         remark: null,
