@@ -4,7 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { httpBatchLink } from "@trpc/client";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/contexts/AuthContext";
 import { trpc } from "@/lib/trpc";
 import { TEST_ROLES } from "@/test/roles";
@@ -167,12 +167,10 @@ const canned = {
   analysis: analysisPayload() as DashboardAnalysisStats | null,
 };
 
-/** tRPC batched queries arrive as GET; answer each path in the batch. */
 function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const url = new URL(String(input));
   const paths = (url.pathname.split("/api/trpc/")[1] ?? "").split(",");
   const body = paths.map((path) => {
-    // The AppLayout bell polls notification.list in the same batch.
     if (path === "notification.list") {
       return { result: { data: { items: [], unreadCount: 0, todo: { items: [], count: 0 } } } };
     }
@@ -218,10 +216,16 @@ function renderDashboard(initialEntry = "/dashboard") {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 15, 12));
   auth.user = userWith(TEST_ROLES.CS_MANAGER);
   auth.isLoading = false;
   canned.action = actionPayload();
   canned.analysis = analysisPayload();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("区块渲染", () => {
@@ -241,12 +245,18 @@ describe("区块渲染", () => {
     expect(container.querySelector("h1")).toBeNull();
   });
 
-  it("shows the period capsule with the default 近 30 天 preset when URL has no range", async () => {
+  it.each([
+    { date: "2026-11-15", label: "近 30 天" },
+    { date: "2026-11-30", label: "本月" },
+    { date: "2026-12-31", label: "近 30 天" },
+    { date: "2028-02-29", label: "近 30 天" },
+  ])("labels the default period as $label on $date", async ({ date, label }) => {
+    vi.setSystemTime(new Date(`${date}T12:00:00`));
     renderDashboard();
 
     expect(await screen.findByText("需要行动")).toBeInTheDocument();
     expect(screen.getAllByText("统计周期").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("button", { name: /创建时间筛选：近 30 天/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `创建时间筛选：${label}` })).toBeInTheDocument();
   });
 });
 
@@ -254,7 +264,6 @@ describe("行动卡", () => {
   it("renders the four cards with values and drill-down links", async () => {
     const { container } = renderDashboard();
 
-    // 已超时/即将超时/待首响 同时也是考核表列名，只断言至少出现一次
     expect((await screen.findAllByText("已超时")).length).toBeGreaterThanOrEqual(1);
     for (const label of ["即将超时", "待首响", "未分配"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1);
@@ -345,7 +354,6 @@ describe("交叉矩阵", () => {
     await user.click(rowLabel.closest("tr") as HTMLElement);
     expect(await screen.findByText("平安人寿")).toBeInTheDocument();
 
-    // 监管行无实体：整行不可点，也没有展开箭头
     const regulatorRow = screen.getByText("监管").closest("tr") as HTMLElement;
     expect(regulatorRow).not.toHaveClass("cursor-pointer");
   });
