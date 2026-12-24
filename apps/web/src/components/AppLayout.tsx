@@ -79,9 +79,20 @@ function AppSidebar() {
               <SidebarMenu>
                 {items.map(({ path, label, icon: Icon }) => (
                   <SidebarMenuItem key={path}>
+                    {(path === "/tickets" ||
+                      (path === "/tickets/following" &&
+                        !items.some((i) => i.path === "/tickets"))) && (
+                      <div className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
+                        工单管理
+                      </div>
+                    )}
                     <SidebarMenuButton
                       asChild
-                      isActive={pathname === path || pathname.startsWith(`${path}/`)}
+                      isActive={
+                        pathname === path ||
+                        (pathname.startsWith(`${path}/`) &&
+                          !(path === "/tickets" && pathname.startsWith("/tickets/following")))
+                      }
                       tooltip={label}
                     >
                       <NavLink to={path} onClick={() => setOpenMobile(false)}>

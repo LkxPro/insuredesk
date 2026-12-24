@@ -10,7 +10,7 @@ export function hashPassword(plain: string): Promise<string> {
 }
 
 /**
- * 系统角色不受权限配置约束: 不读库中数组,恒为当前代码的全量正向权限点,新增权限点无需迁移即生效。
+ * 系统角色展开正向权限，呼损管理必须显式授权。
  * 限制类权限(勾选=禁止)必须排除,否则 admin 会被自动禁止对应操作。
  * 判定与展示必须同走这里,不得直接读 role.permissions。
  */
@@ -18,7 +18,10 @@ export function effectivePermissions(role: {
   system: boolean;
   permissions: string[];
 }): Permission[] {
-  return role.system ? [...POSITIVE_PERMISSIONS] : (role.permissions as Permission[]);
+  if (!role.system) return role.permissions as Permission[];
+  const permissions: Permission[] = [...POSITIVE_PERMISSIONS];
+  if (role.permissions.includes("call_loss.manage")) permissions.push("call_loss.manage");
+  return permissions;
 }
 
 export class IncorrectOldPasswordError extends Error {

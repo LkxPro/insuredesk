@@ -119,6 +119,7 @@ export function TicketDetailPane({
     setDuplicateConflict(null);
     utils.ticket.detail.invalidate();
     utils.ticket.list.invalidate();
+    void utils.ticket.myFollowing.invalidate();
   }
 
   const editComplaint = trpc.ticket.editComplaint.useMutation({
@@ -224,7 +225,20 @@ export function TicketDetailPane({
       nav={nav}
       onStep={applyStep}
       title={ticket?.workOrderNumber}
-      status={ticket && <StatusBadge status={ticket.displayStatus} />}
+      status={
+        ticket && (
+          <>
+            {ticket.callLoss && ticket.callLoss.pendingCount > 0 && (
+              <span
+                className={`rounded-full px-2 py-1 text-xs font-medium ${ticket.callLoss.level === 3 ? "bg-red-100 text-red-800" : ticket.callLoss.level === 2 ? "bg-yellow-100 text-yellow-900" : "bg-green-100 text-green-800"}`}
+              >
+                待跟进呼损 {ticket.callLoss.pendingCount} 次
+              </span>
+            )}
+            <StatusBadge status={ticket.displayStatus} />
+          </>
+        )
+      }
       actions={
         ticket &&
         !relatedMatch && (
@@ -353,7 +367,7 @@ export function TicketDetailPane({
                 relatedMatch ? (
                   <AddRelatedNoteCard key={ticket.id} ticketId={ticket.id} match={relatedMatch} />
                 ) : hasPermission("ticket.process") && isTicketInFlight(ticket.status) ? (
-                  <AddCommentCard ticketId={ticket.id} />
+                  <AddCommentCard key={ticket.id} ticketId={ticket.id} />
                 ) : undefined
               }
             />

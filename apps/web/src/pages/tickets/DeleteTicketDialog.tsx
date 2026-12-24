@@ -31,6 +31,7 @@ export function DeleteTicketDialog({
     onSuccess: (result) => {
       toast.success(`工单 ${result.workOrderNumber} 已删除`);
       utils.ticket.list.invalidate();
+      void utils.ticket.myFollowing.invalidate();
       navigate("/tickets");
     },
   });

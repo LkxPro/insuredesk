@@ -69,7 +69,7 @@ import {
 } from "../services/ticket-import-batch.service.ts";
 import { addRelatedTicketNote, findRelatedTickets } from "../services/ticket-related.service.ts";
 import { resolveTicket, TicketNotResolvableError } from "../services/ticket-resolve.service.ts";
-import { requireAnyPermission, requirePermission, router } from "../trpc.ts";
+import { protectedProcedure, requireAnyPermission, requirePermission, router } from "../trpc.ts";
 
 const deps = { prisma, clock: systemClock };
 
@@ -170,6 +170,14 @@ export const ticketRouter = router({
   addRelatedNote: requirePermission("ticket.create")
     .input(ticketAddRelatedNoteInputSchema)
     .mutation(({ ctx, input }) => addRelatedTicketNote(deps, ctx.user, input)),
+
+  myFollowing: protectedProcedure
+    .input(
+      ticketListInputSchema
+        .extend({ source: ticketListInputSchema.shape.source.default([]) })
+        .prefault({}),
+    )
+    .query(({ ctx, input }) => listTickets(deps, ctx.user, input, true)),
 
   list: requirePermission("ticket.view")
     .input(ticketListInputSchema)

@@ -86,7 +86,13 @@ export const POSITIVE_PERMISSIONS = [
   ...OPEN_API_PERMISSIONS,
 ] as const;
 
-export const ALL_PERMISSIONS = [...POSITIVE_PERMISSIONS, ...RESTRICTIVE_PERMISSIONS] as const;
+// Explicit grants are never inherited by a system role.
+export const EXPLICIT_PERMISSIONS = ["call_loss.manage"] as const;
+export const ALL_PERMISSIONS = [
+  ...POSITIVE_PERMISSIONS,
+  ...EXPLICIT_PERMISSIONS,
+  ...RESTRICTIVE_PERMISSIONS,
+] as const;
 
 export const permissionSchema = z.enum(ALL_PERMISSIONS);
 export type Permission = (typeof ALL_PERMISSIONS)[number];
@@ -95,6 +101,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "dashboard.view": "访问数据看板",
   "dashboard.view_all": "查看全部数据",
   "dashboard.export": "导出数据报表",
+  "call_loss.manage": "管理呼损配置和线路",
   "ticket.view": "访问工单列表",
   "ticket.view_all": "查看全部工单",
   "ticket.create": "新增工单",
@@ -139,6 +146,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
 export const PERMISSION_GROUPS = [
   { label: "数据看板", permissions: DASHBOARD_PERMISSIONS, restrictive: false },
   { label: "工单管理", permissions: TICKET_PERMISSIONS, restrictive: false },
+  { label: "呼损管理", permissions: EXPLICIT_PERMISSIONS, restrictive: false },
   { label: "工单地图", permissions: TICKET_MAP_PERMISSIONS, restrictive: false },
   { label: "用户管理", permissions: USER_PERMISSIONS, restrictive: false },
   { label: "角色权限", permissions: ROLE_PERMISSIONS, restrictive: false },

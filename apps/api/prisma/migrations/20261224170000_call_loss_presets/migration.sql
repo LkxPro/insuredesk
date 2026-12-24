@@ -1,0 +1,6 @@
+BEGIN;
+ALTER TABLE call_loss_lines
+ ADD COLUMN IF NOT EXISTS "presetSkillGroup" text,
+ ALTER COLUMN "firstSeenAt" DROP NOT NULL,
+ ALTER COLUMN "lastPushAt" DROP NOT NULL;
+COMMIT;

@@ -76,6 +76,10 @@ model Role {
 // Prisma 枚举不支持中文值；字符串列的合法值由 shared 的 Zod schema 统一约束。
 
 model Ticket {
+  lossPhoneKey String?
+  lossPending Int @default(0)
+  lossDetail TicketCallLossDetail?
+  lossEvents CallLossEvent[]
   id String @id @default(cuid())
 
   /// WO + 全局序列，允许断号；禁止 lpad，超长序列会被截断并产生重复。
@@ -289,6 +293,8 @@ model TicketImportBatch {
 /// deliberate snapshot so renames/departures never rewrite history.
 /// operatorId is intentionally NOT a foreign key for the same reason.
 model ProcessLog {
+  clientMutationId String?
+  @@unique([operatorId, clientMutationId], map: "process_logs_operator_mutation_key")
   id             String   @id @default(cuid())
   ticketId       String
   operatorId     String
@@ -627,4 +633,95 @@ model ApiKeyAuditLog {
   @@index([targetKeyId, createdAt])
   @@index([targetUserId, createdAt])
   @@map("api_key_audit_logs")
+}
+
+model TicketCallLossDetail {
+  ticketId String @id
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  callSessionId String @unique
+  callStartedAt DateTime @db.Timestamptz
+  customerPhone String?
+  calledNumber String?
+  endStatus String?
+  endStatusLabel String?
+  skillGroup String?
+  queueDurationSeconds Int?
+  agentAccount String?
+  triggerReason String?
+  raw Json?
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@index([callStartedAt], map: "ticket_call_loss_details_started_idx")
+  @@map("ticket_call_loss_details")
+}
+
+model CallLossEvent {
+  callSessionId String @id
+  ticketId String
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  eventType String
+  customerPhone String?
+  phoneKey String?
+  calledNumber String?
+  callStartedAt DateTime @db.Timestamptz
+  receivedAt DateTime @default(now()) @db.Timestamptz
+  raw Json?
+  processLogId String? @unique
+  siteKey String?
+  configVersion Int?
+  @@index([ticketId, receivedAt(sort: Desc)], map: "loss_ticket_date_idx")
+  @@index([calledNumber, callStartedAt], map: "loss_line_date_idx")
+  @@map("call_loss_events")
+}
+
+model CallLossConfig {
+  id Int @id @default(1)
+  version Int @default(1)
+  masterEnabled Boolean @default(true)
+  scheduleStart String?
+  scheduleEnd String?
+  enabledEndStatuses String[] @default([])
+  emptyAgentAsLoss Boolean @default(false)
+  shenghuaEnabled Boolean @default(false)
+  chunkeEnabled Boolean @default(false)
+  shenghuaManagerId String?
+  chunkeManagerId String?
+  shenghuaWeight Int @default(50)
+  chunkeWeight Int @default(50)
+  cursor Int @default(0)
+  updatedBy String?
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  @@map("call_loss_config")
+}
+
+model CallLossLine {
+  directedSite String?
+  calledNumberRaw String @id
+  presetSkillGroup String?
+  calledNumberDisplay String
+  skillGroups String[] @default([])
+  enabled Boolean @default(false)
+  firstSeenAt DateTime? @default(now()) @db.Timestamptz
+  lastPushAt DateTime? @default(now()) @db.Timestamptz
+  updatedBy String?
+  updatedAt DateTime @default(now()) @db.Timestamptz
+  @@index([calledNumberDisplay], map: "loss_display_idx")
+  @@map("call_loss_lines")
+}
+
+model CallLossAudit {
+  id BigInt @id @default(autoincrement())
+  action String
+  actor String
+  payload Json
+  at DateTime @default(now()) @db.Timestamptz
+  @@map("call_loss_audit")
+}
+
+model CallLossBlocked {
+  callSessionId String @id
+  reason String
+  calledNumber String?
+  configVersion Int
+  receivedAt DateTime @default(now()) @db.Timestamptz
+  @@map("call_loss_blocked")
 }

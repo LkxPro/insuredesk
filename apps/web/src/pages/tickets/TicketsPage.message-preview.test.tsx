@@ -219,3 +219,96 @@ describe("工单列表最新消息", () => {
     expect(await screen.findByText("重试后完整正文")).toBeInTheDocument();
   });
 });
+
+it("个人池表头与工单管理对齐，最新消息支持悬停历史、呼损气泡及独立开关", async () => {
+  const user = userEvent.setup();
+  const headers = () => screen.getAllByRole("columnheader").map((n) => n.textContent);
+  const all = renderList();
+  await screen.findByText(ticket.workOrderNumber);
+  const original = headers();
+  expect(original).toEqual([
+    "",
+    "工单号",
+    "状态",
+    "客户姓名",
+    "渠道",
+    "时效策略",
+    "来源",
+    "创建人",
+    "责任人",
+    "创建时间",
+    "处理时限",
+    "操作",
+  ]);
+  const before = callsTo("ticket.list").length;
+  all.unmount();
+  const msg = "【进线呼损】客户再次进线";
+  const mine = () =>
+    renderApp({
+      path: "/tickets/following?q=WO",
+      trpc: {
+        "ticket.myFollowing": {
+          items: [
+            {
+              ...ticket,
+              source: "call_loss",
+              callLoss: { level: 3, pendingCount: 4 },
+              latestMessage: msg,
+              latestMessageAction: "call_loss_reminder",
+              latestMessageAuthor: "呼损提醒",
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        },
+        "ticket.detail": {
+          processLogs: [
+            {
+              id: "1",
+              action: "comment",
+              remark: "坐席跟进",
+              operatorName: "坐席甲",
+              at: ticket.createdAt,
+            },
+            {
+              id: "2",
+              action: "call_loss_reminder",
+              remark: msg,
+              operatorName: "呼损提醒",
+              at: ticket.latestMessageAt,
+            },
+          ],
+        },
+      },
+    });
+  const view = mine();
+  const row = (await screen.findByText(ticket.workOrderNumber)).closest("tr");
+  expect(headers()).toEqual(original);
+  expect(row).toHaveStyle({ backgroundColor: "#fee2e2" });
+  expect(callsTo("ticket.list")).toHaveLength(before);
+  expect(callsTo("ticket.myFollowing")).toHaveLength(1);
+  const toggle = screen.getByRole("switch", { name: "最新消息" });
+  await user.click(toggle);
+  expect(screen.getByText("最后更新时间")).toBeInTheDocument();
+  expect(row).toHaveStyle({ backgroundColor: "#fee2e2" });
+  expect(callsTo("ticket.detail")).toHaveLength(0);
+  const trigger = screen.getByRole("link", { name: msg });
+  expect(trigger).toHaveAttribute("href", "/tickets/following/ticket-message-1?q=WO");
+  await user.hover(trigger);
+  const history = await screen.findByRole("region", { name: "沟通记录" });
+  expect(within(history).getByText("坐席跟进")).toBeInTheDocument();
+  expect(within(history).getByText(msg)).toBeInTheDocument();
+  expect(callsTo("ticket.detail")[0]?.input).toEqual({ id: ticket.id });
+  await user.unhover(trigger);
+  await user.click(toggle);
+  expect(headers()).toEqual(original);
+  fireEvent.click(toggle);
+  view.unmount();
+  const again = mine();
+  await screen.findByText(msg);
+  again.unmount();
+  renderList();
+  await screen.findByText(ticket.workOrderNumber);
+  expect(screen.getByRole("switch", { name: "最新消息" })).toHaveAttribute("aria-checked", "false");
+});

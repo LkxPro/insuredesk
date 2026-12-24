@@ -74,6 +74,7 @@ function respond(path: string, input: unknown): unknown {
   if (path === "notification.list") {
     return { items: [], unreadCount: 0, todo: { items: [], count: 0 } };
   }
+  if (path === "role.setSystemCallLoss") return input;
   if (path === "role.list") {
     return canned.roles;
   }
@@ -162,6 +163,38 @@ describe("the role table", () => {
     expect(screen.queryByRole("button", { name: "删除" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "查看权限" })).toHaveLength(2);
   });
+
+  it.each([true, false])(
+    "only toggles the own system role call loss grant to %s",
+    async (enabled) => {
+      auth.user = { ...userWith(TEST_ROLES.ADMIN), roleId: ADMIN_ROLE.id };
+      canned.roles = [
+        {
+          ...ADMIN_ROLE,
+          permissions: enabled
+            ? ADMIN_ROLE.permissions
+            : [...ADMIN_ROLE.permissions, "call_loss.manage"],
+        },
+      ];
+      renderRolesPage();
+      fireEvent.click(await screen.findByRole("button", { name: "配置权限" }));
+      const dialog = within(await screen.findByRole("dialog"));
+      const box = dialog.getByRole("checkbox", { name: /管理呼损配置和线路/ });
+      expect(box).toBeEnabled();
+      for (const other of dialog.getAllByRole("checkbox"))
+        if (other !== box) expect(other).toBeDisabled();
+      fireEvent.click(box);
+      fireEvent.click(dialog.getByRole("button", { name: "保存" }));
+      await waitFor(() =>
+        expect(calls.find((c) => c.path === "role.setSystemCallLoss")?.input).toEqual({ enabled }),
+      );
+      expect(
+        calls.some(
+          (c) => c.path === "role.updatePermissions" || c.path === "role.updateRequiredFields",
+        ),
+      ).toBe(false);
+    },
+  );
 
   it("the 管理员 row opens the checklist read-only, ticked to its permissions", async () => {
     renderRolesPage();

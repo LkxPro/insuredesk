@@ -116,6 +116,7 @@ export function TicketSurface<TItem extends { id: string }, TQuery extends Surfa
   narrowItem,
   renderDetail,
   selection,
+  rowColor,
   isRowHighlighted,
   dialogs,
   listGapClassName = "gap-6",
@@ -138,6 +139,7 @@ export function TicketSurface<TItem extends { id: string }, TQuery extends Surfa
   narrowItem: (item: TItem) => NarrowListItem;
   renderDetail: (props: SurfaceDetailProps) => ReactNode;
   selection?: SurfaceSelection<TItem, TQuery>;
+  rowColor?: (item: TItem) => string | undefined;
   isRowHighlighted?: (item: TItem) => boolean;
   dialogs?: (ctx: SurfaceCtx<TItem, TQuery>) => ReactNode;
   listGapClassName?: string;
@@ -446,6 +448,7 @@ export function TicketSurface<TItem extends { id: string }, TQuery extends Surfa
                     selection={selection}
                     isSelected={selected.has(item.id)}
                     selectable={selection ? selection.selectable(item) : false}
+                    rowColor={rowColor?.(item)}
                     highlighted={isRowHighlighted?.(item) ?? false}
                     path={ticketPath(item.id)}
                     onToggleSelected={toggleSelected}
@@ -480,6 +483,7 @@ type SurfaceRowProps<TItem, TQuery extends SurfaceQuery> = {
   selection?: SurfaceSelection<TItem, TQuery> | undefined;
   isSelected: boolean;
   selectable: boolean;
+  rowColor?: string | undefined;
   highlighted: boolean;
   path: string;
   onToggleSelected: (item: TItem) => void;
@@ -498,6 +502,7 @@ const SurfaceRow = memo(function SurfaceRow<
   isSelected,
   selectable,
   highlighted,
+  rowColor,
   path,
   onToggleSelected,
 }: SurfaceRowProps<TItem, TQuery>) {
@@ -507,6 +512,16 @@ const SurfaceRow = memo(function SurfaceRow<
     : -1;
   return (
     <TableRow
+      style={
+        rowColor
+          ? {
+              backgroundColor: rowColor,
+              color: "#18181b",
+              outline: highlighted || isSelected ? "2px solid #18181b" : undefined,
+              outlineOffset: -2,
+            }
+          : undefined
+      }
       data-highlighted={highlighted || undefined}
       className="group cursor-pointer data-[highlighted]:bg-primary/10 data-[highlighted]:hover:bg-primary/15"
       onClick={() => navigate(path)}
@@ -531,7 +546,10 @@ const SurfaceRow = memo(function SurfaceRow<
             {column.render(item, ctx)}
           </div>
           {overlay?.fromColumn === column.key && (
-            <div className="absolute inset-y-0 left-0 z-10 w-(--surface-overlay-width) overflow-hidden border-l bg-background shadow-[-4px_0_6px_-4px_var(--color-border)] motion-safe:animate-[surface-overlay-reveal_200ms_ease-out]">
+            <div
+              style={rowColor ? { backgroundColor: rowColor } : undefined}
+              className="absolute inset-y-0 left-0 z-10 w-(--surface-overlay-width) overflow-hidden border-l bg-background shadow-[-4px_0_6px_-4px_var(--color-border)] motion-safe:animate-[surface-overlay-reveal_200ms_ease-out]"
+            >
               <div className="h-full">{overlay.render(item, ctx)}</div>
             </div>
           )}

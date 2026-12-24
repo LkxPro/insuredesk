@@ -60,6 +60,7 @@ export function ResolveTicketDialog({
       toast.success(`工单 ${result.workOrderNumber} 已完结（${result.completionStatus}）`);
       utils.ticket.detail.invalidate();
       utils.ticket.list.invalidate();
+      void utils.ticket.myFollowing.invalidate();
       onOpenChange(false);
     },
   });

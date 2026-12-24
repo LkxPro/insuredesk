@@ -8,11 +8,13 @@ function visiblePaths(permissions: readonly Permission[]): string[] {
 }
 
 describe("NAV_ITEMS", () => {
-  it("covers the eleven page permissions, one menu entry each", () => {
+  it("covers the page permissions, one menu entry each", () => {
     expect(NAV_ITEMS.map((item) => item.permission)).toEqual([
       "dashboard.view",
       "ticket.create_external",
       "ticket.view",
+      undefined,
+      "call_loss.manage",
       "ticket_map.view",
       "user.view",
       "external_account.manage",
@@ -26,10 +28,11 @@ describe("NAV_ITEMS", () => {
 });
 
 describe("visibleNavItems", () => {
-  it("管理员 sees all ten internal menu entries", () => {
+  it("管理员 sees all standard internal menu entries", () => {
     expect(visiblePaths(TEST_ROLES.ADMIN.permissions)).toEqual([
       "/dashboard",
       "/tickets",
+      "/tickets/following",
       "/ticket-map",
       "/users",
       "/external-accounts",
@@ -45,29 +48,38 @@ describe("visibleNavItems", () => {
     expect(visiblePaths(TEST_ROLES.CS_MANAGER.permissions)).toEqual([
       "/dashboard",
       "/tickets",
+      "/tickets/following",
       "/schedule",
     ]);
   });
 
   it("一线客服 sees dashboard and tickets only", () => {
-    expect(visiblePaths(TEST_ROLES.FRONTLINE_CS.permissions)).toEqual(["/dashboard", "/tickets"]);
+    expect(visiblePaths(TEST_ROLES.FRONTLINE_CS.permissions)).toEqual([
+      "/dashboard",
+      "/tickets",
+      "/tickets/following",
+    ]);
   });
 
   it("只读观察 sees dashboard and tickets only", () => {
-    expect(visiblePaths(TEST_ROLES.READ_ONLY.permissions)).toEqual(["/dashboard", "/tickets"]);
+    expect(visiblePaths(TEST_ROLES.READ_ONLY.permissions)).toEqual([
+      "/dashboard",
+      "/tickets",
+      "/tickets/following",
+    ]);
   });
 
   it("工单地图入口只看 ticket_map.view", () => {
-    expect(visiblePaths(["ticket_map.view"])).toEqual(["/ticket-map"]);
+    expect(visiblePaths(["ticket_map.view"])).toEqual(["/tickets/following", "/ticket-map"]);
     expect(visiblePaths(["ticket.view", "ticket.view_all"])).not.toContain("/ticket-map");
   });
 
-  it("returns nothing for a role with no page permissions", () => {
-    expect(visiblePaths([])).toEqual([]);
+  it("returns the personal queue for a role with no page permissions", () => {
+    expect(visiblePaths([])).toEqual(["/tickets/following"]);
   });
 
   it("ignores non-page permissions", () => {
-    expect(visiblePaths(["ticket.process", "schedule.edit"])).toEqual([]);
+    expect(visiblePaths(["ticket.process", "schedule.edit"])).toEqual(["/tickets/following"]);
   });
 });
 
@@ -78,9 +90,10 @@ describe("visibleNavItems", () => {
 describe("外部账号的菜单", () => {
   const externalPermissions: Permission[] = ["ticket.create_external", "ticket.process_external"];
 
-  it("外部账号 sees 我的工单 only", () => {
+  it("外部账号 sees 我的工单 and personal queue", () => {
     expect(visibleNavItems(externalPermissions, true).map((item) => item.path)).toEqual([
       "/external-tickets",
+      "/tickets/following",
     ]);
   });
 
@@ -88,7 +101,7 @@ describe("外部账号的菜单", () => {
     const paths = visibleNavItems([...externalPermissions, "ticket.view"], true).map(
       (item) => item.path,
     );
-    expect(paths).toEqual(["/external-tickets"]);
+    expect(paths).toEqual(["/external-tickets", "/tickets/following"]);
   });
 
   it("管理员 holding the external permission stays on 工单管理", () => {

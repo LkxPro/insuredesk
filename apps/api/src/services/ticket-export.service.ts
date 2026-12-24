@@ -191,7 +191,8 @@ const COMPLAINT_EXPORT_COLUMNS: ReadonlyArray<ExportColumn<TicketExportRow>> = [
     header: ticketExportHeader("priority"),
     value: (t) => {
       const priority = t.complaintDetail?.priority ?? null;
-      return priority === null ? "" : PRIORITY_LABELS[prioritySchema.parse(priority)];
+      const parsed = prioritySchema.safeParse(priority);
+      return parsed.success ? PRIORITY_LABELS[parsed.data] : (priority ?? "");
     },
   },
   sourceColumn,

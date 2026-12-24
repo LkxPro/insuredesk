@@ -11,7 +11,7 @@ import { effectivePermissions } from "./auth.service.ts";
 import type { TicketServiceDeps } from "./ticket.service.ts";
 
 /**
- * 管理员 is the only system role and the only hard boundary: name, permissions
+ * 管理员 is the only system role and the only hard boundary: name, core permissions
  * and deletion are all locked. Every other role — factory-seeded or hand-made
  * — is freely renamed, re-permissioned, and deleted; deletion is blocked only
  * while users still hold the role. Permission changes take effect on the next
@@ -128,6 +128,27 @@ export async function renameRole({ prisma }: TicketServiceDeps, input: RoleRenam
     }
     throw error;
   }
+}
+
+/** Only the caller's own system role may opt into this explicit grant.
+ * Preserve every other stored permission, including future explicit grants.
+ */
+export async function setSystemCallLoss(
+  { prisma }: TicketServiceDeps,
+  actorId: string,
+  roleId: string,
+  enabled: boolean,
+) {
+  const count = await prisma.$executeRaw`
+    UPDATE roles AS r
+    SET permissions = CASE WHEN ${enabled}
+      THEN array_append(array_remove(r.permissions, 'call_loss.manage'), 'call_loss.manage')
+      ELSE array_remove(r.permissions, 'call_loss.manage') END,
+      "updatedAt" = clock_timestamp()
+    WHERE r.id = ${roleId} AND r.system
+      AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${actorId} AND u.active AND u."roleId" = r.id)
+  `;
+  return count === 1;
 }
 
 export async function updateRolePermissions(

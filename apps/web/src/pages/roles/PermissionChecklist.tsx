@@ -13,15 +13,17 @@ export function PermissionChecklist({
   value,
   onChange,
   disabled = false,
+  systemOnly = false,
 }: {
   value: readonly Permission[];
   onChange?: (next: Permission[]) => void;
   disabled?: boolean;
+  systemOnly?: boolean;
 }) {
   const selected = new Set(value);
 
   function toggle(permission: Permission, checked: boolean) {
-    if (!onChange) {
+    if (!onChange || disabled || (systemOnly && permission !== "call_loss.manage")) {
       return;
     }
     const next = new Set(selected);
@@ -52,7 +54,7 @@ export function PermissionChecklist({
                   id={`permission-${permission}`}
                   className="mt-0.5"
                   checked={selected.has(permission)}
-                  disabled={disabled}
+                  disabled={disabled || (systemOnly && permission !== "call_loss.manage")}
                   onCheckedChange={(checked) => toggle(permission, checked === true)}
                 />
                 <label

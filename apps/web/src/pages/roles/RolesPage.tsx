@@ -21,11 +21,11 @@ import { RoleDeleteDialog } from "./RoleDeleteDialog";
 import { RolePermissionsDialog } from "./RolePermissionsDialog";
 import { RoleRenameDialog } from "./RoleRenameDialog";
 
-/** 管理员 is the only system role: viewable but never renamed, re-permissioned, or deleted. */
+/** 管理员 is the only system role: only the explicit call-loss grant is editable. */
 export type RoleRow = inferRouterOutputs<AppRouter>["role"]["list"][number];
 
 export function RolesPage() {
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const canCreate = hasPermission("role.create");
   const canRename = hasPermission("role.edit");
   const canDelete = hasPermission("role.delete");
@@ -46,7 +46,7 @@ export function RolesPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">角色权限</h1>
           <p className="text-sm text-muted-foreground">
-            按权限点清单配置角色；权限变更自成员下一次请求起生效，管理员为系统角色不可修改。
+            按权限点清单配置角色；权限变更自成员下一次请求起生效，系统管理员仅可调整本角色的呼损管理权限。
           </p>
         </div>
         {canCreate && (
@@ -109,7 +109,9 @@ export function RolesPage() {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="sm" onClick={() => setPermissionsTarget(role)}>
-                        {canEditPermissions && !role.system ? "配置权限" : "查看权限"}
+                        {canEditPermissions && (!role.system || role.id === user?.roleId)
+                          ? "配置权限"
+                          : "查看权限"}
                       </Button>
                       {canRename && !role.system && (
                         <Button variant="ghost" size="sm" onClick={() => setRenameTarget(role)}>
@@ -138,7 +140,10 @@ export function RolesPage() {
       {canCreate && <RoleCreateDialog open={createOpen} onOpenChange={setCreateOpen} />}
       <RolePermissionsDialog
         role={permissionsTarget}
-        editable={canEditPermissions}
+        editable={
+          canEditPermissions &&
+          (!permissionsTarget?.system || permissionsTarget.id === user?.roleId)
+        }
         onOpenChange={(open) => {
           if (!open) setPermissionsTarget(null);
         }}

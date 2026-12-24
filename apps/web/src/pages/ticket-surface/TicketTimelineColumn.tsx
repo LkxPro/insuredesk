@@ -13,10 +13,18 @@ export type TimelineLog = {
   remark: string | null;
 };
 
-type CommunicationAction = Extract<ProcessLogAction, "external_note" | "comment" | "internal_note">;
+type CommunicationAction = Extract<
+  ProcessLogAction,
+  "external_note" | "comment" | "call_loss_reminder" | "internal_note"
+>;
 
 function isCommunication(action: ProcessLogAction): action is CommunicationAction {
-  return action === "external_note" || action === "comment" || action === "internal_note";
+  return (
+    action === "call_loss_reminder" ||
+    action === "external_note" ||
+    action === "comment" ||
+    action === "internal_note"
+  );
 }
 
 type EditDiffSegment = { label: string; from: string | null; to: string | null; raw: string };
@@ -100,7 +108,7 @@ function useStickToBottom(logs: readonly TimelineLog[]) {
 export function TicketTimelineColumn({
   logs,
   composer,
-  incomingActions = ["external_note"],
+  incomingActions = ["external_note", "call_loss_reminder"],
   completionStatus,
 }: {
   logs: readonly TimelineLog[];

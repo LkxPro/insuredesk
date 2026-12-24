@@ -221,7 +221,11 @@ describe("bootstrapSystemData (Testcontainers)", () => {
     const options = { adminUsername: "sysadmin", adminPassword: "reinstall-pass" };
 
     await bootstrapSystemData(prisma, options);
-    expect(await prisma.ticketKind.count()).toBe(2);
+    expect(await prisma.ticketKind.count()).toBe(3);
+    expect(await prisma.ticketKind.findUnique({ where: { key: "call_loss" } })).toMatchObject({
+      name: "呼损",
+      active: true,
+    });
     expect(await prisma.slaPolicy.count()).toBe(5);
 
     await prisma.slaPolicy.delete({ where: { name: "退费异常默认策略" } });
@@ -236,7 +240,7 @@ describe("bootstrapSystemData (Testcontainers)", () => {
     expect((await prisma.ticketKind.findUniqueOrThrow({ where: { key: "complaint" } })).name).toBe(
       "客户投诉",
     );
-    expect(await prisma.ticketKind.count()).toBe(2);
+    expect(await prisma.ticketKind.count()).toBe(3);
 
     await prisma.slaPolicy.update({
       where: { name: "退费异常默认策略" },

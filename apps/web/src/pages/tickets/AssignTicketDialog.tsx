@@ -67,6 +67,7 @@ export function AssignTicketDialog({
     toast.success(message);
     // The list row, the detail header, and the timeline all change server-side
     utils.ticket.list.invalidate();
+    void utils.ticket.myFollowing.invalidate();
     utils.ticket.detail.invalidate();
     onOpenChange(false);
     onAssigned?.();

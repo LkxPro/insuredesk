@@ -2,10 +2,11 @@ import { z } from "zod";
 import { createCatalogSchemas } from "./dictionary-catalog.ts";
 
 /** 行为绑定 key 全集：清单内的种类行只启停、不物理删除、key 不可改。 */
-export const TICKET_KIND_KEYS = ["complaint", "refund_exception"] as const;
+export const TICKET_KIND_KEYS = ["complaint", "refund_exception", "call_loss"] as const;
 export const ticketKindKeySchema = z.enum(TICKET_KIND_KEYS);
 export type TicketKindKey = (typeof TICKET_KIND_KEYS)[number];
 export const TicketKindKey = {
+  CallLoss: "call_loss",
   Complaint: "complaint",
   RefundException: "refund_exception",
 } as const satisfies Record<string, TicketKindKey>;
@@ -17,6 +18,7 @@ export const DEFAULT_TICKET_KINDS: readonly {
 }[] = [
   { key: TicketKindKey.Complaint, name: "投诉", displayOrder: 1 },
   { key: TicketKindKey.RefundException, name: "退费异常", displayOrder: 2 },
+  { key: TicketKindKey.CallLoss, name: "呼损", displayOrder: 3 },
 ];
 
 export const ticketKindCatalogSchemas = createCatalogSchemas("种类");

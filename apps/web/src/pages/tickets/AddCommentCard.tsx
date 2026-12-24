@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,11 +25,13 @@ export function AddCommentCard({ ticketId }: { ticketId: string }) {
   // 默认不勾：跟进对外可见是常态，仅内部可见是坐席的显式决定
   const [internalOnly, setInternalOnly] = useState(false);
 
+  const attempt = useRef<{ key: string; id: string } | null>(null);
   const addComment = trpc.ticket.addComment.useMutation({
     onSuccess: (result) => {
       toast.success(
         `工单 ${result.workOrderNumber} 已添加跟进（第 ${result.contactCount} 次联系）`,
       );
+      attempt.current = null;
       setRemark("");
       setNextContactTime("");
       setNextContactTimeError("");
@@ -37,6 +39,7 @@ export function AddCommentCard({ ticketId }: { ticketId: string }) {
       // Status, 联系次数 and the timeline all change server-side
       utils.ticket.detail.invalidate();
       utils.ticket.list.invalidate();
+      void utils.ticket.myFollowing.invalidate();
     },
   });
 
@@ -55,7 +58,19 @@ export function AddCommentCard({ ticketId }: { ticketId: string }) {
       }
       return;
     }
+    if (addComment.isPending) return;
+    const key = JSON.stringify([ticketId, remark, nextContactTime, internalOnly]);
+    if (attempt.current?.key !== key) {
+      const id =
+        crypto.randomUUID?.() ??
+        "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+          const r = crypto.getRandomValues(new Uint8Array(1))[0]! & 15;
+          return (ch === "x" ? r : (r & 3) | 8).toString(16);
+        });
+      attempt.current = { key, id };
+    }
     addComment.mutate({
+      clientMutationId: attempt.current.id,
       ticketId,
       remark,
       nextContactTime: localDateTimeToIso(nextContactTime),

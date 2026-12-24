@@ -2,6 +2,7 @@ import type { TicketMessageAction } from "@insuredesk/shared";
 import { cn } from "@/lib/utils";
 
 export const TICKET_MESSAGE_TINT: Record<TicketMessageAction, { badge: string; box: string }> = {
+  call_loss_reminder: { badge: "bg-red-100 text-red-800", box: "bg-red-50 dark:bg-red-950/40" },
   internal_note: { badge: "bg-muted text-muted-foreground", box: "bg-muted" },
   external_note: {
     badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300",

@@ -54,12 +54,46 @@ export async function addTicketComment(
 ) {
   const now = clock.now();
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM tickets WHERE id=${input.ticketId} FOR UPDATE`;
     const ticket = await tx.ticket.findFirst({
       where: { id: input.ticketId, deletedAt: null, ...applyTicketDataScope(actor) },
-      select: { id: true, workOrderNumber: true, status: true, source: true, creatorId: true },
+      select: {
+        id: true,
+        workOrderNumber: true,
+        status: true,
+        contactCount: true,
+        assigneeId: true,
+        kind: { select: { key: true } },
+        source: true,
+        creatorId: true,
+      },
     });
     if (!ticket) {
       throw new TicketNotFoundError();
+    }
+    if (input.clientMutationId) {
+      const prior = await tx.processLog.findUnique({
+        where: {
+          operatorId_clientMutationId: {
+            operatorId: actor.id,
+            clientMutationId: input.clientMutationId,
+          },
+        },
+      });
+      if (prior) {
+        if (
+          prior.ticketId !== ticket.id ||
+          prior.remark !== input.remark ||
+          prior.internalOnly !== input.internalOnly
+        )
+          throw new TicketNotProcessableError("提交标识已被使用");
+        return {
+          id: ticket.id,
+          workOrderNumber: ticket.workOrderNumber,
+          status: ticketStatusSchema.parse(ticket.status),
+          contactCount: ticket.contactCount,
+        };
+      }
     }
     if (ticket.status === TicketStatus.Unassigned) {
       throw TicketNotProcessableError.unassigned(ticket.workOrderNumber);
@@ -97,6 +131,9 @@ export async function addTicketComment(
       select: { contactCount: true },
     });
 
+    if (ticket.kind.key === "call_loss" && ticket.assigneeId === actor.id) {
+      await tx.$executeRaw`UPDATE tickets SET "lossPending"=CASE WHEN "lossPending">=3 THEN 2 ELSE GREATEST("lossPending"-1,0) END WHERE id=${ticket.id} AND "assigneeId"=${actor.id}`;
+    }
     const operator = {
       ticketId: ticket.id,
       operatorId: actor.id,
@@ -107,6 +144,7 @@ export async function addTicketComment(
     await tx.processLog.create({
       data: {
         ...operator,
+        clientMutationId: input.clientMutationId,
         action: "comment",
         remark: input.remark,
         internalOnly: input.internalOnly,
