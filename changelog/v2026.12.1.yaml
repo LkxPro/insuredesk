@@ -1,0 +1,16 @@
+version: v2026.12.1
+date: 2026-12-24
+entries:
+  - category: 新增
+    user: 呼损来电可自动建单，同号再次来电会提醒跟进
+    full: 符合推送条件的呼损来电会生成呼损工单。同一手机号已有未完结的呼损工单时，再次呼损会在原单追加提醒，客服可以在同一张工单里查看后续进线记录。
+  - category: 新增
+    user: 在「我跟进中的工单」优先查看待跟进呼损
+    full: 新页面集中展示分配给自己且尚未完结的工单，按待跟进呼损次数从多到少排列。列表用不同底色区分 0 次、1 次、2 次和 3 次及以上，方便优先回访多次来电的客户。
+    page: /tickets/following
+    screenshot: following.png
+  - category: 新增
+    user: 呼损线路可指定接收职场，也可按比例分配
+    full: 获得呼损管理权限后，可在「呼损推送」按被叫号码或技能组查找线路，单独启停或指定接收职场。未定向的线路按配置比例分配，新线路默认关闭。
+    page: /call-loss/settings
+    screenshot: directed-lines.png
