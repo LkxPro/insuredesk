@@ -43,6 +43,8 @@ const SlaPage = lazy(() => import("@/pages/sla/SlaPage").then((m) => ({ default:
 const TicketMapPage = lazy(() =>
   import("@/pages/ticket-map/TicketMapPage").then((m) => ({ default: m.TicketMapPage })),
 );
+const FollowingPage = lazy(() => import("@/pages/tickets/FollowingPage"));
+const CallLossPage = lazy(() => import("@/pages/call-loss/CallLossPage"));
 const TicketsPage = lazy(() =>
   import("@/pages/tickets/TicketsPage").then((m) => ({ default: m.TicketsPage })),
 );
@@ -66,6 +68,8 @@ function suspense(el: ReactElement) {
 const PAGES: Record<NavPath, ReactElement> = {
   "/dashboard": suspense(<DashboardPage />),
   "/external-tickets": suspense(<ExternalTicketsPage />),
+  "/tickets/following": suspense(<FollowingPage />),
+  "/call-loss/settings": suspense(<CallLossPage />),
   "/tickets": suspense(<TicketsPage />),
   "/ticket-map": suspense(<TicketMapPage />),
   "/users": suspense(<UsersPage />),
@@ -103,12 +107,13 @@ export function AppRoutes() {
         {/* 更新日志: entered from the footer version link, not the menu —
             login is the only guard, same as /profile. */}
         <Route path="/changelog" element={suspense(<ChangelogPage />)} />
+        <Route path="/tickets/following/:id" element={suspense(<FollowingPage />)} />
         {NAV_ITEMS.map((item) => (
           <Route
             key={item.path}
             path={item.path}
             element={
-              <ProtectedRoute requiredPermission={item.permission}>
+              <ProtectedRoute {...(item.permission ? { requiredPermission: item.permission } : {})}>
                 {PAGES[item.path]}
               </ProtectedRoute>
             }

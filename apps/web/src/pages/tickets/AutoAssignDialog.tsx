@@ -43,6 +43,7 @@ export function AutoAssignDialog({
         });
       }
       utils.ticket.list.invalidate();
+      void utils.ticket.myFollowing.invalidate();
       utils.ticket.detail.invalidate();
       onOpenChange(false);
       onAssigned?.(result.assigned.map((entry) => entry.ticketId));

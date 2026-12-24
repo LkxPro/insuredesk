@@ -176,6 +176,9 @@ export function TicketInfoColumn({
         {field("hasContacted")}
         {field("contactTime")}
         {field("contactId")}
+        {ticket.callLoss && (
+          <Item label="被叫号码">{ticket.callLoss.calledNumberDisplay || "—"}</Item>
+        )}
         <div className="sm:col-span-2 xl:col-span-3">
           <Controller
             control={form.control}

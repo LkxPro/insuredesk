@@ -296,10 +296,11 @@ describe("归档工单默认隐藏（来源缺省）", () => {
       "manual",
       "community",
       "external_channel",
+      "call_loss",
       "jb-insurance",
       "huifu",
     ]);
-    expect(screen.getByRole("button", { name: "来源" })).toHaveTextContent("6");
+    expect(screen.getByRole("button", { name: "来源" })).toHaveTextContent("7");
   });
 
   it("清空来源 → 空值参数下传，服务端按不过滤处理", async () => {
@@ -323,6 +324,7 @@ describe("归档工单默认隐藏（来源缺省）", () => {
         "manual",
         "community",
         "external_channel",
+        "call_loss",
         "jb-insurance",
         "huifu",
         "file_import",

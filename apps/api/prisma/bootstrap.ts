@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { seedCallLossLines } from "../src/data/call-loss-preset-lines.ts";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { bootstrapSystemData } from "./seed-data.ts";
 
@@ -48,6 +49,8 @@ async function main() {
     console.log("- ETL_RO_PASSWORD unset — etl_ro has no password, direct DB pull stays closed");
   }
 
+  const seeded = await seedCallLossLines(prisma);
+  console.log("Call-loss preset lines inserted or refreshed:", seeded);
   console.log("\n✅ Bootstrap complete!");
 }
 

@@ -11,6 +11,7 @@ import Fastify, { type FastifyInstance, LogController } from "fastify";
 import { prisma } from "./db.ts";
 import type { Env } from "./env.ts";
 import { type AppRouter, appRouter } from "./routers/index.ts";
+import { registerCallLossPushRoute } from "./routes/call-loss-push.route.ts";
 import { registerExternalTicketExportRoute } from "./routes/external-ticket-export.route.ts";
 import { registerHuifuWebhookRoute } from "./routes/huifu-webhook.route.ts";
 import { registerJbInsurancePushRoute } from "./routes/jb-insurance-push.route.ts";
@@ -148,6 +149,7 @@ export function buildServer(env: Env, options?: BuildServerOptions) {
   registerTicketImportTemplateRoute(app);
   registerTicketImportRoute(app);
   registerJbInsurancePushRoute(app, env);
+  registerCallLossPushRoute(app, env);
   registerHuifuWebhookRoute(app, env);
   registerOpenApi(app, env);
 

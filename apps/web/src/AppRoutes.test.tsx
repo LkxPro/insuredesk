@@ -34,6 +34,10 @@ vi.mock("@/components/TodoBell", () => ({
   TodoBell: () => null,
 }));
 
+vi.mock("@/pages/tickets/FollowingPage", () => ({
+  default: () => <h1>我跟进中的工单</h1>,
+}));
+
 vi.mock("@/pages/dashboard/DashboardPage", () => ({
   DashboardPage: () => <h1>数据看板</h1>,
 }));
@@ -97,12 +101,13 @@ beforeEach(() => {
 });
 
 describe("menu visibility per role persona", () => {
-  it("管理员 sees all ten entries", () => {
+  it("管理员 sees standard entries", () => {
     auth.user = userWith(TEST_ROLES.ADMIN);
     renderAt("/dashboard");
     expect(menuLabels()).toEqual([
       "数据看板",
-      "工单管理",
+      "全部工单",
+      "我跟进中的工单",
       "工单地图",
       "用户管理",
       "外部账号管理",
@@ -117,19 +122,19 @@ describe("menu visibility per role persona", () => {
   it("客服主管 sees dashboard, tickets, and schedule", () => {
     auth.user = userWith(TEST_ROLES.CS_MANAGER);
     renderAt("/dashboard");
-    expect(menuLabels()).toEqual(["数据看板", "工单管理", "排班表"]);
+    expect(menuLabels()).toEqual(["数据看板", "全部工单", "我跟进中的工单", "排班表"]);
   });
 
   it("一线客服 sees dashboard and tickets", () => {
     auth.user = userWith(TEST_ROLES.FRONTLINE_CS);
     renderAt("/dashboard");
-    expect(menuLabels()).toEqual(["数据看板", "工单管理"]);
+    expect(menuLabels()).toEqual(["数据看板", "全部工单", "我跟进中的工单"]);
   });
 
   it("只读观察 sees dashboard and tickets", () => {
     auth.user = userWith(TEST_ROLES.READ_ONLY);
     renderAt("/dashboard");
-    expect(menuLabels()).toEqual(["数据看板", "工单管理"]);
+    expect(menuLabels()).toEqual(["数据看板", "全部工单", "我跟进中的工单"]);
   });
 });
 
@@ -177,10 +182,10 @@ describe("index redirect", () => {
     expect(screen.getByRole("heading", { name: "数据看板" })).toBeInTheDocument();
   });
 
-  it("lands on /403 when the role has no page permissions", () => {
+  it("lands on the personal queue when the role has no page permissions", async () => {
     auth.user = userWith({ name: "空角色", permissions: [] });
     renderAt("/");
-    expect(screen.getByText("你没有访问该页面的权限")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "我跟进中的工单" })).toBeInTheDocument();
   });
 });
 

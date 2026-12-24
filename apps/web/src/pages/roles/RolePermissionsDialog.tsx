@@ -34,7 +34,7 @@ export function RolePermissionsDialog({
 }) {
   const utils = trpc.useUtils();
   const open = role !== null;
-  const canEdit = editable && role !== null && !role.system;
+  const canEdit = editable && role !== null;
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [requiredFields, setRequiredFields] = useState<TicketCreateFieldKey[]>([]);
 
@@ -44,6 +44,15 @@ export function RolePermissionsDialog({
       setRequiredFields(role.requiredTicketFields as TicketCreateFieldKey[]);
     }
   }, [role]);
+
+  const systemGrant = trpc.role.setSystemCallLoss.useMutation({
+    onSuccess: async ({ enabled }) => {
+      await Promise.all([utils.auth.me.invalidate(), utils.role.list.invalidate()]);
+      if (!enabled) await utils.callLoss.invalidate();
+      toast.success(enabled ? "已开启管理员呼损管理权限" : "已关闭管理员呼损管理权限");
+      onOpenChange(false);
+    },
+  });
 
   const updatePermissions = trpc.role.updatePermissions.useMutation({
     onSuccess: (result) => {
@@ -61,7 +70,8 @@ export function RolePermissionsDialog({
     },
   });
 
-  const busy = updatePermissions.isPending || updateRequiredFields.isPending;
+  const busy =
+    systemGrant.isPending || updatePermissions.isPending || updateRequiredFields.isPending;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
@@ -70,11 +80,13 @@ export function RolePermissionsDialog({
           <DialogTitle>{canEdit ? "配置权限" : "查看权限"}</DialogTitle>
           <DialogDescription>
             {role &&
-              (canEdit
-                ? `勾选「${role.name}」可用的权限点，保存后自成员下一次请求起生效。`
-                : role.system
-                  ? `「${role.name}」是系统角色，恒为全部正向权限（不含限制类），不可修改。`
-                  : `「${role.name}」的权限清单（无编辑权限，仅可查看）。`)}
+              (role.system && canEdit
+                ? "仅可修改呼损管理权限。保存后对本角色下的所有管理员生效。"
+                : canEdit
+                  ? `勾选「${role.name}」可用的权限点，保存后自成员下一次请求起生效。`
+                  : role.system
+                    ? `「${role.name}」是系统角色，仅该角色的管理员可修改呼损管理权限。`
+                    : `「${role.name}」的权限清单（无编辑权限，仅可查看）。`)}
           </DialogDescription>
         </DialogHeader>
 
@@ -84,7 +96,8 @@ export function RolePermissionsDialog({
             <PermissionChecklist
               value={permissions}
               onChange={canEdit ? setPermissions : undefined}
-              disabled={!canEdit}
+              systemOnly={!!role?.system}
+              disabled={!canEdit || busy}
             />
           </div>
 
@@ -94,18 +107,20 @@ export function RolePermissionsDialog({
             <h3 className="mb-3 text-sm font-medium">建单必填字段</h3>
             <RequiredFieldsChecklist
               value={requiredFields}
-              onChange={canEdit ? setRequiredFields : undefined}
-              disabled={!canEdit}
+              onChange={canEdit && !role?.system ? setRequiredFields : undefined}
+              disabled={!canEdit || !!role?.system || busy}
             />
           </div>
         </div>
 
-        {(updatePermissions.error || updateRequiredFields.error) && (
+        {(systemGrant.error || updatePermissions.error || updateRequiredFields.error) && (
           <Alert variant="destructive">
             <AlertCircle />
             <AlertTitle>保存失败</AlertTitle>
             <AlertDescription>
-              {updatePermissions.error?.message || updateRequiredFields.error?.message}
+              {systemGrant.error?.message ||
+                updatePermissions.error?.message ||
+                updateRequiredFields.error?.message}
             </AlertDescription>
           </Alert>
         )}
@@ -122,6 +137,10 @@ export function RolePermissionsDialog({
               disabled={busy}
               onClick={() => {
                 if (!role) return;
+                if (role.system) {
+                  systemGrant.mutate({ enabled: permissions.includes("call_loss.manage") });
+                  return;
+                }
                 Promise.all([
                   updatePermissions.mutateAsync({ id: role.id, permissions }),
                   updateRequiredFields.mutateAsync({

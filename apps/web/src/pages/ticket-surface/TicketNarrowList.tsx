@@ -9,6 +9,7 @@ export type NarrowListItem = {
   status: TicketDisplayStatus;
   time: string | null;
   overdue?: boolean;
+  rowColor?: string | undefined;
 };
 
 export function TicketNarrowList({
@@ -29,6 +30,16 @@ export function TicketNarrowList({
             <li key={item.id}>
               <button
                 type="button"
+                style={
+                  item.rowColor
+                    ? {
+                        backgroundColor: item.rowColor,
+                        color: "#18181b",
+                        outline: selected ? "2px solid #18181b" : undefined,
+                        outlineOffset: -2,
+                      }
+                    : undefined
+                }
                 aria-current={selected ? "true" : undefined}
                 onClick={() => onSelect(item.id)}
                 className={cn(

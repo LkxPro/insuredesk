@@ -2,6 +2,7 @@ import { healthStatusSchema } from "@insuredesk/shared";
 import { publicProcedure, router } from "../trpc.ts";
 import { apiKeyRouter } from "./api-key.router.ts";
 import { authRouter } from "./auth.router.ts";
+import { callLossRouter } from "./call-loss.router.ts";
 import { channelRouter } from "./channel.router.ts";
 import { completionStatusRouter } from "./completion-status.router.ts";
 import { dashboardRouter } from "./dashboard.router.ts";
@@ -20,8 +21,8 @@ import { ticketKindRouter } from "./ticket-kind.router.ts";
 import { ticketMapRouter } from "./ticket-map.router.ts";
 import { userRouter } from "./user.router.ts";
 import { userFeedbackChannelRouter } from "./user-feedback-channel.router.ts";
-
 export const appRouter = router({
+  callLoss: callLossRouter,
   /**
    * Liveness probe consumed by the web client end-to-end. The timestamp here is
    * a heartbeat for observability, not a business time predicate, so it is

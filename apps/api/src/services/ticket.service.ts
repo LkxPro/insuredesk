@@ -256,7 +256,31 @@ export async function createTicket(
   });
 }
 
+const lossInclude = {
+  lossDetail: { select: { calledNumber: true } },
+  lossEvents: {
+    where: { eventType: "REMIND" },
+    orderBy: { receivedAt: "desc" },
+    take: 1,
+    select: { receivedAt: true, calledNumber: true },
+  },
+} satisfies Prisma.TicketInclude;
+
+function lossInfo(
+  row: Pick<TicketListRow, "source" | "lossDetail" | "lossEvents" | "lossPending">,
+) {
+  if (row.source !== "call_loss" && !row.lossDetail) return null;
+  const last = row.lossEvents[0];
+  return {
+    pendingCount: row.lossPending,
+    level: Math.min(3, row.lossPending),
+    lastReminderAt: last?.receivedAt.toISOString() ?? null,
+    calledNumberDisplay:
+      (last?.calledNumber ?? row.lossDetail?.calledNumber)?.replace(/^0086/, "") ?? null,
+  };
+}
 const listInclude = {
+  ...lossInclude,
   creator: { select: { name: true } },
   assignee: { select: { name: true } },
   slaPolicy: { select: { name: true } },
@@ -460,15 +484,21 @@ export async function listTickets(
   { prisma, clock }: TicketServiceDeps,
   viewer: AuthenticatedUser,
   query: TicketListQuery,
+  following = false,
 ) {
   const now = clock.now();
-  const where = await buildTicketListWhere(prisma, viewer, query, now);
+  const filters = await buildTicketListWhere(prisma, viewer, query, now);
+  const where = following
+    ? { AND: [filters, { assigneeId: viewer.id, deletedAt: null, status: { not: "completed" } }] }
+    : filters;
 
   const [rows, total] = await prisma.$transaction([
     prisma.ticket.findMany({
       where,
       include: listInclude,
-      orderBy: buildTicketListOrderBy(query),
+      orderBy: following
+        ? [{ lossPending: "desc" }, { updatedAt: "desc" }, { id: "desc" }]
+        : buildTicketListOrderBy(query),
       skip: (query.page - 1) * query.pageSize,
       take: query.pageSize,
     }),
@@ -494,10 +524,16 @@ export async function listTickets(
 }
 
 function parseNullable<T>(
-  schema: { parse: (value: unknown) => T },
+  schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } },
   value: string | null,
+  field: string,
+  ticketId: string,
 ): T | null {
-  return value === null ? null : schema.parse(value);
+  if (value === null) return null;
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  console.warn("Invalid ticket detail enum", { ticketId, field });
+  return null;
 }
 
 function serializeTicketListItem(ticket: TicketListRow, now: Date) {
@@ -508,6 +544,7 @@ function serializeTicketListItem(ticket: TicketListRow, now: Date) {
   return {
     id: ticket.id,
     workOrderNumber: ticket.workOrderNumber,
+    callLoss: lossInfo(ticket),
     createdAt: ticket.createdAt.toISOString(),
     source,
     channel: detail?.channel?.name ?? null,
@@ -529,6 +566,7 @@ function serializeTicketListItem(ticket: TicketListRow, now: Date) {
 }
 
 const detailInclude = {
+  ...lossInclude,
   creator: { select: { name: true } },
   assignee: { select: { name: true } },
   slaPolicy: { select: { id: true, name: true, active: true } },
@@ -574,11 +612,12 @@ function serializeTicketDetail(ticket: TicketWithDetail, now: Date) {
   const source = ticketSourceSchema.parse(ticket.source);
   const status = ticketStatusSchema.parse(ticket.status);
   const detail = ticket.complaintDetail;
-  const priority = parseNullable(prioritySchema, detail?.priority ?? null);
+  const priority = parseNullable(prioritySchema, detail?.priority ?? null, "priority", ticket.id);
 
   return {
     id: ticket.id,
     workOrderNumber: ticket.workOrderNumber,
+    callLoss: lossInfo(ticket),
     createdAt: ticket.createdAt.toISOString(),
     updatedAt: ticket.updatedAt.toISOString(),
     feedbackTime: detail?.feedbackTime?.toISOString() ?? null,
@@ -614,7 +653,12 @@ function serializeTicketDetail(ticket: TicketWithDetail, now: Date) {
           },
     customerRequest: detail?.customerRequest ?? null,
     submissionText: ticket.submissionText,
-    nuclearBodyStatus: parseNullable(nuclearBodyStatusSchema, detail?.nuclearBodyStatus ?? null),
+    nuclearBodyStatus: parseNullable(
+      nuclearBodyStatusSchema,
+      detail?.nuclearBodyStatus ?? null,
+      "nuclearBodyStatus",
+      ticket.id,
+    ),
     hasContacted: detail?.hasContacted ?? null,
     contactTime: detail?.contactTime?.toISOString() ?? null,
     contactId: detail?.contactId ?? null,

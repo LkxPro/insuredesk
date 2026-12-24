@@ -461,6 +461,7 @@ describe("dashboard (Testcontainers)", () => {
         { source: "manual", count: 2 },
         { source: "community", count: 0 },
         { source: "external_channel", count: 1 },
+        { source: "call_loss", count: 0 },
         { source: "jb-insurance", count: 0 },
         { source: "huifu", count: 0 },
       ]);

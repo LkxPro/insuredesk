@@ -283,6 +283,7 @@ export type TicketAutoAssignInput = z.infer<typeof ticketAutoAssignInputSchema>;
 
 /** 每次跟进代表一次实际客户联系，联系计数和状态由服务端派生。 */
 export const ticketAddCommentInputSchema = z.object({
+  clientMutationId: z.string().trim().min(1).max(128).optional(),
   ticketId: z.string().min(1),
   remark: z.string().trim().min(1, "请填写跟进备注").max(2000),
   /**

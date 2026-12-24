@@ -35,6 +35,7 @@ describe("bootstrapSystemData (Testcontainers)", () => {
     expect(kinds.map((kind) => [kind.key, kind.name, kind.active])).toEqual([
       ["complaint", "投诉", true],
       ["refund_exception", "退费异常", true],
+      ["call_loss", "呼损", true],
     ]);
     const complaintKindId = kinds.find((kind) => kind.key === "complaint")?.id;
     const refundKindId = kinds.find((kind) => kind.key === "refund_exception")?.id;
@@ -221,7 +222,11 @@ describe("bootstrapSystemData (Testcontainers)", () => {
     const options = { adminUsername: "sysadmin", adminPassword: "reinstall-pass" };
 
     await bootstrapSystemData(prisma, options);
-    expect(await prisma.ticketKind.count()).toBe(2);
+    expect(await prisma.ticketKind.count()).toBe(3);
+    expect(await prisma.ticketKind.findUnique({ where: { key: "call_loss" } })).toMatchObject({
+      name: "呼损",
+      active: true,
+    });
     expect(await prisma.slaPolicy.count()).toBe(5);
 
     await prisma.slaPolicy.delete({ where: { name: "退费异常默认策略" } });
@@ -236,7 +241,7 @@ describe("bootstrapSystemData (Testcontainers)", () => {
     expect((await prisma.ticketKind.findUniqueOrThrow({ where: { key: "complaint" } })).name).toBe(
       "客户投诉",
     );
-    expect(await prisma.ticketKind.count()).toBe(2);
+    expect(await prisma.ticketKind.count()).toBe(3);
 
     await prisma.slaPolicy.update({
       where: { name: "退费异常默认策略" },

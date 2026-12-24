@@ -5,7 +5,9 @@ import {
   CalendarDays,
   Inbox,
   LayoutDashboard,
+  ListChecks,
   MapPinned,
+  PhoneIncoming,
   ShieldCheck,
   Tags,
   Ticket,
@@ -26,7 +28,7 @@ export type NavAudience = "internal" | "external";
 export interface NavItem {
   path: string;
   label: string;
-  permission: Permission;
+  permission: Permission | undefined;
   icon: LucideIcon;
   audience?: NavAudience;
 }
@@ -42,10 +44,22 @@ export const NAV_ITEMS = [
   },
   {
     path: "/tickets",
-    label: "工单管理",
+    label: "全部工单",
     permission: "ticket.view",
     icon: Ticket,
     audience: "internal",
+  },
+  {
+    path: "/tickets/following",
+    label: "我跟进中的工单",
+    permission: undefined,
+    icon: ListChecks,
+  },
+  {
+    path: "/call-loss/settings",
+    label: "呼损推送",
+    permission: "call_loss.manage",
+    icon: PhoneIncoming,
   },
   {
     path: "/ticket-map",
@@ -81,7 +95,7 @@ export function visibleNavItems(permissions: readonly string[], isExternal = fal
     // `as const` keeps the audience key off entries that don't declare one
     const itemAudience = "audience" in item ? item.audience : undefined;
     return (
-      permissions.includes(item.permission) &&
+      (item.permission === undefined || permissions.includes(item.permission)) &&
       (itemAudience === undefined || itemAudience === audience)
     );
   });
