@@ -1,0 +1,8 @@
+version: v2026.12.2
+date: 2026-12-25
+entries:
+  - category: 修复
+    user: 从工单详情返回列表时，保留原来的浏览位置
+    full: 在「全部工单」和「我跟进中的工单」中，关闭详情或使用浏览器返回时，列表会恢复滚动位置，并短暂高亮刚查看的工单。如果该工单已移出当前页，列表会尝试定位到原来相邻的工单。
+    page: /tickets/following
+    screenshot: ticket-return.png
