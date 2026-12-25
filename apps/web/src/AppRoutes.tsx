@@ -107,7 +107,10 @@ export function AppRoutes() {
         {/* 更新日志: entered from the footer version link, not the menu —
             login is the only guard, same as /profile. */}
         <Route path="/changelog" element={suspense(<ChangelogPage />)} />
-        <Route path="/tickets/following/:id" element={suspense(<FollowingPage />)} />
+        <Route
+          path="/tickets/following/:id"
+          element={<ProtectedRoute>{PAGES["/tickets/following"]}</ProtectedRoute>}
+        />
         {NAV_ITEMS.map((item) => (
           <Route
             key={item.path}

@@ -42,6 +42,7 @@ function useTicketList(query: TicketListQuery) {
     items: listQuery.data?.items ?? [],
     total: listQuery.data?.total ?? 0,
     isLoading: listQuery.isLoading,
+    isFetching: listQuery.isFetching,
     isPlaceholderData: listQuery.isPlaceholderData,
     error: listQuery.error,
   };

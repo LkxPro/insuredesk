@@ -1,4 +1,5 @@
 import type { TicketDisplayStatus } from "@insuredesk/shared";
+import { useLayoutEffect, useRef } from "react";
 import { formatDateTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "./StatusBadge";
@@ -21,6 +22,13 @@ export function TicketNarrowList({
   selectedId: string;
   onSelect: (ticketId: string) => void;
 }) {
+  const selectedRef = useRef<HTMLButtonElement>(null);
+  const index = items.findIndex((item) => item.id === selectedId);
+  useLayoutEffect(() => {
+    if (index >= 0 && selectedRef.current?.dataset.ticketId === selectedId) {
+      selectedRef.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [index, selectedId]);
   return (
     <nav aria-label="工单窄列" className="min-h-0 overflow-y-auto">
       <ul className="m-0 flex list-none flex-col p-0">
@@ -29,6 +37,8 @@ export function TicketNarrowList({
           return (
             <li key={item.id}>
               <button
+                ref={selected ? selectedRef : undefined}
+                data-ticket-id={item.id}
                 type="button"
                 style={
                   item.rowColor
