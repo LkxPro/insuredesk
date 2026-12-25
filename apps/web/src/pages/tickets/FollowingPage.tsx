@@ -25,6 +25,7 @@ function useMine(query: TicketListQuery) {
     items: result.data?.items ?? [],
     total: result.data?.total ?? 0,
     isLoading: result.isLoading,
+    isFetching: result.isFetching,
     isPlaceholderData: result.isPlaceholderData,
     error: result.error,
   };

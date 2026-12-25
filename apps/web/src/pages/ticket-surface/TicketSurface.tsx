@@ -39,6 +39,7 @@ import { TicketListFilterBar } from "./TicketListFilterBar";
 import { TicketListPagination } from "./TicketListPagination";
 import { type NarrowListItem, TicketNarrowList } from "./TicketNarrowList";
 import { useTicketListUrl } from "./useTicketListUrl";
+import { useTicketReturnPosition } from "./useTicketReturnPosition";
 
 export type SurfaceQuery = {
   page: number;
@@ -52,6 +53,7 @@ export type SurfaceListSlice<TItem> = {
   items: readonly TItem[];
   total: number;
   isLoading: boolean;
+  isFetching?: boolean;
   isPlaceholderData: boolean;
   error: { message: string } | null;
 };
@@ -176,6 +178,12 @@ export function TicketSurface<TItem extends { id: string }, TQuery extends Surfa
   const list = useList(query);
   const items = list.items;
   const total = list.total;
+  const { viewport, remember } = useTicketReturnPosition(
+    basePath + location.search,
+    detailId,
+    items,
+    list.isLoading || list.isPlaceholderData || !!list.isFetching || !!list.error,
+  );
 
   const select = useCallback(
     (ticketId: string) => {
@@ -371,8 +379,8 @@ export function TicketSurface<TItem extends { id: string }, TQuery extends Surfa
           </div>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto rounded-md border">
-          <Table ref={setTable}>
+        <div ref={viewport} className="min-h-0 flex-1 overflow-auto rounded-md border">
+          <Table ref={setTable} onClickCapture={remember}>
             <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-background">
               <TableRow>
                 {selection && (
@@ -522,8 +530,9 @@ const SurfaceRow = memo(function SurfaceRow<
             }
           : undefined
       }
+      data-ticket-id={item.id}
       data-highlighted={highlighted || undefined}
-      className="group cursor-pointer data-[highlighted]:bg-primary/10 data-[highlighted]:hover:bg-primary/15"
+      className="group cursor-pointer data-[returned]:ring-2 data-[returned]:ring-inset data-[returned]:ring-primary data-[highlighted]:bg-primary/10 data-[highlighted]:hover:bg-primary/15"
       onClick={() => navigate(path)}
     >
       {selection && (
