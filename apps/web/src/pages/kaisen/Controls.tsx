@@ -11,6 +11,11 @@ const toggles = [
 
   ["autoOA", "自动提 OA", "启用后会处理所有待提报批次，先确认模板和权限。"],
 
+  [
+    "autoApprove",
+    "指定节点自动审批",
+    "关闭后停止自动通过已配置的审批人待办，改由人工审批；开启后立即恢复。",
+  ],
   ["autoResult", "自动读取结果", "同步审批结果与回单，单笔精确匹配自动入账，合笔需核对。"],
   [
     "callback",
@@ -67,16 +72,21 @@ export function Controls({ seed, close }: { seed: KsConfig; close: () => void })
       >
         <div className="ks-grid">
           {data?.connected.native && (
-            <Btn onClick={() => set({ ...cfg, autoOA: false, autoResult: false })}>切回人工 OA</Btn>
+            <Btn
+              onClick={() => set({ ...cfg, autoOA: false, autoResult: false, autoApprove: false })}
+            >
+              切回人工 OA
+            </Btn>
           )}
           {toggles
-            .filter(([k]) =>
-              k === "autoOA"
-                ? data?.connected.native
-                : k === "autoResult"
-                  ? data?.connected.native && (data.connected.details || data.connected.hook)
-                  : true,
-            )
+            .filter(([k]) => {
+              const connected = data?.connected;
+              if (k === "autoOA") return connected?.native;
+              if (k === "autoApprove") return connected?.native && connected.autoApprove;
+              if (k === "autoResult")
+                return connected?.native && (connected.details || connected.hook);
+              return true;
+            })
             .map(([k, title, hint]) => (
               <div key={k}>
                 <label className="ks-check">

@@ -38,19 +38,28 @@ function fields() {
     return null;
   }
 }
+function autoApprovers() {
+  return new Set(
+    e.KS_OA_AUTO_APPROVE_OPEN_IDS?.split(",")
+      .map((x) => x.trim())
+      .filter(Boolean),
+  );
+}
 export function connected() {
   const f = fields();
+  const native = !!(
+    e.KS_FEISHU_APP_ID &&
+    e.KS_FEISHU_SECRET &&
+    e.KS_APPROVAL_CODE &&
+    (e.KS_OA_OPEN_ID || e.KS_OA_USER_ID) &&
+    f &&
+    (f.attachments
+      ? f.reason && f.amount
+      : f.batch && f.total && f.count && (!f.items || (f.transfer && f.work && f.amount)))
+  );
   return {
-    native: !!(
-      e.KS_FEISHU_APP_ID &&
-      e.KS_FEISHU_SECRET &&
-      e.KS_APPROVAL_CODE &&
-      (e.KS_OA_OPEN_ID || e.KS_OA_USER_ID) &&
-      f &&
-      (f.attachments
-        ? f.reason && f.amount
-        : f.batch && f.total && f.count && (!f.items || (f.transfer && f.work && f.amount)))
-    ),
+    native,
+    autoApprove: native && autoApprovers().size > 0,
     hook: (e.KS_HOOK_TOKEN?.length ?? 0) >= 32,
     details:
       !!(f?.attachments && e.KS_OA_FILE_HOSTS) ||
@@ -302,11 +311,7 @@ async function syncLines(id: string, form: string, f: Fields) {
   ensure(!invalid, "部分回单未能入账，请核对金额与凭证归属");
 }
 async function approvePending(id: string, instance: string, item: Instance, token: string) {
-  const allowed = new Set(
-    e.KS_OA_AUTO_APPROVE_OPEN_IDS?.split(",")
-      .map((x) => x.trim())
-      .filter(Boolean),
-  );
+  const allowed = autoApprovers();
   if (!allowed.size) return false;
   const tasks = new Map<string, NonNullable<Instance["task_list"]>[number]>();
   for (const task of item.task_list ?? []) {
@@ -328,6 +333,7 @@ async function approvePending(id: string, instance: string, item: Instance, toke
   let changed = false;
   for (const [taskId, task] of tasks) {
     if (history.some((row) => row.detail?.endsWith(" · " + taskId))) continue;
+    if (!(await active(prisma)).autoApprove) break;
     try {
       await request("/approval/v4/tasks/approve?user_id_type=open_id", token, {
         approval_code: e.KS_APPROVAL_CODE,
@@ -379,6 +385,7 @@ async function refreshProgress(id: string) {
   }
   let item = await readInstance();
   if (
+    c.autoApprove &&
     b.state === "submitted" &&
     item.status === "PENDING" &&
     item.uuid?.toLowerCase() === id.toLowerCase() &&
