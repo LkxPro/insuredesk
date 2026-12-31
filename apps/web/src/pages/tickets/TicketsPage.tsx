@@ -29,6 +29,7 @@ import { TicketExportButton } from "@/pages/ticket-surface/TicketExportButton";
 import { TicketListSearch } from "@/pages/ticket-surface/TicketListSearch";
 import { TicketSurface } from "@/pages/ticket-surface/TicketSurface";
 import { downloadTicketExport } from "@/pages/ticket-surface/ticket-export";
+import { KsFilter } from "../kaisen/parts";
 import { LocationFilterChip } from "./LocationFilterChip";
 import { TicketCreateDialog } from "./TicketCreateDialog";
 import { TicketDetailPane } from "./TicketDetailPane";
@@ -182,6 +183,7 @@ export function TicketsPage({ createOpen = false }: { createOpen?: boolean }) {
             options={STATUS_FILTER_OPTIONS}
             onChange={(values) => setParam("status", serializeSelection(values, []))}
           />
+          <KsFilter value={query.ks} change={(s) => setParam("ks", s)} />
           <MultiSelectFilter
             label="种类"
             values={query.kindId ?? []}
@@ -283,6 +285,7 @@ export function TicketsPage({ createOpen = false }: { createOpen?: boolean }) {
         [
           query.status?.length,
           query.kindId?.length,
+          query.ks ? 1 : 0,
           query.channelId?.length,
           query.categoryId?.length,
           query.completionStatusId?.length,

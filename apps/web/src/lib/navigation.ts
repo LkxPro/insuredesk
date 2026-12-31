@@ -14,6 +14,7 @@ import {
   Timer,
   UserRound,
   Users,
+  Wallet,
 } from "lucide-react";
 
 /**
@@ -55,6 +56,14 @@ export const NAV_ITEMS = [
     permission: undefined,
     icon: ListChecks,
   },
+  {
+    path: "/kaisen",
+    label: "凯森打款",
+    permission: "payout.manage",
+    icon: Wallet,
+    audience: "internal",
+  },
+
   {
     path: "/call-loss/settings",
     label: "呼损推送",

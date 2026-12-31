@@ -69,6 +69,7 @@ export const SYSTEM_PERMISSIONS = [
   "sla.view",
   "sla.edit",
   "dictionary.manage",
+  "payout.manage",
 ] as const;
 
 export const RESTRICTIVE_PERMISSIONS = ["user.forbid_change_own_password"] as const;
@@ -87,7 +88,13 @@ export const POSITIVE_PERMISSIONS = [
 ] as const;
 
 // Explicit grants are never inherited by a system role.
-export const EXPLICIT_PERMISSIONS = ["call_loss.manage"] as const;
+export const KS_GRANTS = [
+  "payout.finance",
+  "payout.reveal",
+  "payout.export",
+  "payout.proof",
+] as const;
+export const EXPLICIT_PERMISSIONS = ["call_loss.manage", ...KS_GRANTS] as const;
 export const ALL_PERMISSIONS = [
   ...POSITIVE_PERMISSIONS,
   ...EXPLICIT_PERMISSIONS,
@@ -101,6 +108,11 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   "dashboard.view": "访问数据看板",
   "dashboard.view_all": "查看全部数据",
   "dashboard.export": "导出数据报表",
+  "payout.manage": "凯森主体核实、提单与批次管理",
+  "payout.finance": "财务逐笔办理（限指派批次）",
+  "payout.reveal": "查看授权范围内完整收款账号",
+  "payout.export": "导出与回填凯森打款明细",
+  "payout.proof": "查看授权范围内付款凭证",
   "call_loss.manage": "管理呼损配置和线路",
   "ticket.view": "访问工单列表",
   "ticket.view_all": "查看全部工单",
@@ -146,7 +158,8 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
 export const PERMISSION_GROUPS = [
   { label: "数据看板", permissions: DASHBOARD_PERMISSIONS, restrictive: false },
   { label: "工单管理", permissions: TICKET_PERMISSIONS, restrictive: false },
-  { label: "呼损管理", permissions: EXPLICIT_PERMISSIONS, restrictive: false },
+  { label: "呼损管理", permissions: ["call_loss.manage"] as const, restrictive: false },
+  { label: "凯森打款（显式授权）", permissions: KS_GRANTS, restrictive: false },
   { label: "工单地图", permissions: TICKET_MAP_PERMISSIONS, restrictive: false },
   { label: "用户管理", permissions: USER_PERMISSIONS, restrictive: false },
   { label: "角色权限", permissions: ROLE_PERMISSIONS, restrictive: false },

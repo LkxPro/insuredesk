@@ -1,4 +1,6 @@
 import type { TicketDeleteInput } from "@insuredesk/shared";
+import { ticketLock } from "../kaisen/core.ts";
+import { ensure } from "../kaisen/rules.ts";
 import type { AuthenticatedUser } from "./auth.service.ts";
 import { applyTicketDataScope } from "./data-scope.service.ts";
 import type { TicketServiceDeps } from "./ticket.service.ts";
@@ -29,6 +31,7 @@ export async function deleteTicket(
 ) {
   const now = clock.now();
   return prisma.$transaction(async (tx) => {
+    await ticketLock(tx, input.ticketId);
     const ticket = await tx.ticket.findFirst({
       where: { id: input.ticketId, deletedAt: null, ...applyTicketDataScope(actor) },
       select: { id: true, workOrderNumber: true },
@@ -39,6 +42,10 @@ export async function deleteTicket(
 
     // Conditional write: a concurrent delete that committed first leaves zero
     // rows to claim — same not-found as if we'd never seen the ticket.
+    ensure(
+      !(await tx.ksTransfer.count({ where: { ticketId: ticket.id } })),
+      "存在打款记录，禁止删除",
+    );
     const { count } = await tx.ticket.updateMany({
       where: { id: ticket.id, deletedAt: null },
       // updateMany does not fire @updatedAt: incremental sync (updatedAt >=

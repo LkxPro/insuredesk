@@ -10,6 +10,7 @@ import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from "@trpc/server/a
 import Fastify, { type FastifyInstance, LogController } from "fastify";
 import { prisma } from "./db.ts";
 import type { Env } from "./env.ts";
+import { registerKs } from "./kaisen/routes.ts";
 import { type AppRouter, appRouter } from "./routers/index.ts";
 import { registerCallLossPushRoute } from "./routes/call-loss-push.route.ts";
 import { registerExternalTicketExportRoute } from "./routes/external-ticket-export.route.ts";
@@ -144,6 +145,7 @@ export function buildServer(env: Env, options?: BuildServerOptions) {
     return { success: true };
   });
 
+  registerKs(app);
   registerTicketExportRoute(app);
   registerExternalTicketExportRoute(app);
   registerTicketImportTemplateRoute(app);
@@ -157,6 +159,11 @@ export function buildServer(env: Env, options?: BuildServerOptions) {
     prefix: "/trpc",
     trpcOptions: {
       router: appRouter,
+      responseMeta({ paths }) {
+        return paths?.some((path) => path.startsWith("kaisen."))
+          ? { headers: { "Cache-Control": "private, no-store" } }
+          : {};
+      },
       createContext,
       onError({ path, error, ctx }) {
         const level =

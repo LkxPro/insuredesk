@@ -62,6 +62,7 @@ ARG APP_VERSION=dev
 RUN VITE_APP_VERSION=$APP_VERSION pnpm --filter @insuredesk/web run build
 
 FROM base AS runtime
+RUN apk add --no-cache poppler-utils poppler-data font-noto-cjk python3 py3-pillow tesseract-ocr tesseract-ocr-data-chi_sim tesseract-ocr-data-eng
 
 ENV NODE_ENV=production
 

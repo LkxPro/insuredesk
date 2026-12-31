@@ -1,4 +1,6 @@
-import { healthStatusSchema } from "@insuredesk/shared";
+import { healthStatusSchema, kaisenReserveReasonCatalogSchemas } from "@insuredesk/shared";
+import { reserveReasons } from "../kaisen/reserve-reasons.ts";
+import { ksRouter } from "../kaisen/router.ts";
 import { publicProcedure, router } from "../trpc.ts";
 import { apiKeyRouter } from "./api-key.router.ts";
 import { authRouter } from "./auth.router.ts";
@@ -7,6 +9,7 @@ import { channelRouter } from "./channel.router.ts";
 import { completionStatusRouter } from "./completion-status.router.ts";
 import { dashboardRouter } from "./dashboard.router.ts";
 import { demoRouter } from "./demo.router.ts";
+import { createCatalogRouter } from "./dictionary-catalog.router.ts";
 import { externalAccountRouter } from "./external-account.router.ts";
 import { externalTicketRouter } from "./external-ticket.router.ts";
 import { feedbackReceiveChannelRouter } from "./feedback-receive-channel.router.ts";
@@ -22,6 +25,7 @@ import { ticketMapRouter } from "./ticket-map.router.ts";
 import { userRouter } from "./user.router.ts";
 import { userFeedbackChannelRouter } from "./user-feedback-channel.router.ts";
 export const appRouter = router({
+  kaisen: ksRouter,
   callLoss: callLossRouter,
   /**
    * Liveness probe consumed by the web client end-to-end. The timestamp here is
@@ -50,6 +54,7 @@ export const appRouter = router({
   ticketMap: ticketMapRouter,
 
   channel: channelRouter,
+  kaisenReserveReason: createCatalogRouter(reserveReasons, kaisenReserveReasonCatalogSchemas),
 
   completionStatus: completionStatusRouter,
 

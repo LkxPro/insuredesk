@@ -58,6 +58,26 @@ describe("退费异常完结回调投递行 (Testcontainers)", () => {
     return prisma.ticket.findUniqueOrThrow({ where: { id: ticket.id } });
   }
 
+  it("凯森回传关闭时，其他主体仍生成原退费回调", async () => {
+    const ticket = await createAssignedRefundTicket();
+    await prisma.ksSettings.create({ data: { id: 1, actor: "test", value: { callback: false } } });
+    await prisma.ksCase.create({
+      data: {
+        ticketId: ticket.id,
+        entity: "OTHER",
+        mode: "full",
+        payChannel: "银行",
+        stage: "other",
+      },
+    });
+    await manager().ticket.resolve({
+      ticketId: ticket.id,
+      completionStatusId: await statusId("已协商解决"),
+      remark: "其他主体",
+    });
+    expect(await prisma.callbackDelivery.count({ where: { ticketId: ticket.id } })).toBe(1);
+  });
+
   it("完结退费异常工单：同事务落 callback_deliveries 行，载荷快照原样锁定", async () => {
     const ticket = await createAssignedRefundTicket({ compensationAmount: "20" });
 

@@ -135,6 +135,7 @@ let calls: Array<{ path: string; input: unknown }>;
 let deleteError: string | null;
 
 const lists: Record<string, unknown> = {
+  "kaisenReserveReason.list": [{ ...canned.channels[0], name: "三方代为投诉" }],
   "channel.list": canned.channels,
   "ticketCategory.list": canned.categories,
   "completionStatus.list": canned.completionStatuses,
@@ -244,6 +245,25 @@ beforeEach(() => {
 });
 
 describe("字典管理 page", () => {
+  it("管理备用金原因并说明历史记录保留原值", async () => {
+    renderPage();
+    const sheet = await openSheet("改用备用金原因");
+    expect(await within(sheet).findByText("三方代为投诉")).toBeVisible();
+    fireEvent.click(within(sheet).getByRole("button", { name: "新增原因" }));
+    const dialog = await topDialog();
+    expect(
+      within(dialog).getByText(
+        "新增、改名或停用后，备用金申请下拉框实时生效；历史打款记录保留提交时所选原因。",
+      ),
+    ).toBeVisible();
+    fireEvent.change(within(dialog).getByLabelText("原因名称"), { target: { value: "新原因" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "保存" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === "kaisenReserveReason.create")?.input).toEqual({
+        name: "新原因",
+      }),
+    );
+  });
   it("requires dictionary.manage: holders see the catalog cards, others land on 403", async () => {
     renderPage();
     expect(await screen.findByText(/保司/)).toBeInTheDocument();

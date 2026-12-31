@@ -75,6 +75,12 @@ export const workOrderPushSchema = z.object(
       .array(refundTradePushSchema, { error: () => "refundTrade 必须是数组" })
       .min(1, "refundTrade 至少需要 1 条")
       .max(50, "refundTrade 最多 50 条"),
+    merchantCode: optionalText("merchantCode"),
+    businessEntity: optionalText("businessEntity"),
+    economicEntity: optionalText("economicEntity"),
+    paymentChannel: optionalText("paymentChannel"),
+    payChannel: optionalText("payChannel"),
+    refundType: optionalText("refundType"),
     holderName: optionalText("holderName"),
     holderPhone: optionalText("holderPhone"),
     companyName: optionalText("companyName"),
@@ -114,6 +120,12 @@ export const callbackPlaintextSchema = z.object(
 export type CallbackPlaintext = z.infer<typeof callbackPlaintextSchema>;
 
 export const WORK_ORDER_PUSH_OPTIONAL_FIELDS = [
+  "merchantCode",
+  "businessEntity",
+  "economicEntity",
+  "paymentChannel",
+  "payChannel",
+  "refundType",
   "holderName",
   "holderPhone",
   "companyName",

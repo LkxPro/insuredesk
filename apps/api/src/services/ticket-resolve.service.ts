@@ -4,6 +4,8 @@ import {
   type TicketResolveInput,
   TicketStatus,
 } from "@insuredesk/shared";
+import { checkResolution, visit } from "../kaisen/case.ts";
+import { ticketLock } from "../kaisen/core.ts";
 import type { AuthenticatedUser } from "./auth.service.ts";
 import { createRefundCallbackDelivery } from "./callback-delivery.service.ts";
 import { completionStatusCatalog } from "./completion-status.service.ts";
@@ -43,9 +45,11 @@ export async function resolveTicket(
   { prisma, clock }: TicketServiceDeps,
   actor: AuthenticatedUser,
   input: TicketResolveInput,
+  received = false,
 ) {
   const now = clock.now();
   return prisma.$transaction(async (tx) => {
+    await ticketLock(tx, input.ticketId);
     const ticket = await tx.ticket.findFirst({
       where: { id: input.ticketId, deletedAt: null, ...applyTicketDataScope(actor) },
       select: {
@@ -54,6 +58,7 @@ export async function resolveTicket(
         status: true,
         source: true,
         creatorId: true,
+        assigneeId: true,
         kind: { select: { key: true } },
       },
     });
@@ -67,6 +72,8 @@ export async function resolveTicket(
       throw TicketNotResolvableError.completed(ticket.workOrderNumber);
     }
 
+    if (received) await visit(tx, actor, ticket.id, "received", input.remark);
+    const payout = await checkResolution(tx, actor, input, ticket.assigneeId);
     const completionStatus = await completionStatusCatalog.resolveNewRef(
       tx,
       input.completionStatusId,
@@ -111,7 +118,12 @@ export async function resolveTicket(
         action: "status_change",
         from,
         to: TicketStatus.Completed,
-        remark: suppressCallback ? "确认完结；未退费结案，不回传弘樊" : "确认完结",
+        remark:
+          payout?.actual && !payout.callback
+            ? "确认完结；凯森未开启弘梵回传，暂不回传"
+            : suppressCallback
+              ? "确认完结；未退费结案，不回传弘樊"
+              : "确认完结",
       },
     });
 
@@ -121,9 +133,14 @@ export async function resolveTicket(
       now,
     });
 
-    if (ticket.kind.key === TicketKindKey.RefundException && !suppressCallback) {
+    if (
+      ticket.kind.key === TicketKindKey.RefundException &&
+      !suppressCallback &&
+      payout?.callback !== false
+    ) {
       await createRefundCallbackDelivery(tx, {
         ticket,
+        actualAmount: payout?.actual,
         operatorUsername: actor.username,
         remark: input.remark,
       });

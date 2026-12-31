@@ -68,6 +68,7 @@ export function callsTo(path: string) {
 export type TrpcOverrides = Record<string, unknown>;
 
 function defaultData(path: string): unknown {
+  if (path === "kaisen.detail") return null;
   if (path === "notification.list") {
     return { items: [], unreadCount: 0, todo: { items: [], count: 0 } };
   }

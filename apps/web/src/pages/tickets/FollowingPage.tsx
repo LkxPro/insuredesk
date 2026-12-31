@@ -2,6 +2,7 @@ import { type TicketListQuery, ticketListInputSchema } from "@insuredesk/shared"
 import { keepPreviousData } from "@tanstack/react-query";
 import { ListChecks } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { KsFilter } from "../kaisen/parts";
 import { TicketListSearch } from "../ticket-surface/TicketListSearch";
 import { TicketSurface } from "../ticket-surface/TicketSurface";
 import { TicketDetailPane } from "./TicketDetailPane";
@@ -13,6 +14,7 @@ function parse(params: URLSearchParams) {
   return ticketListInputSchema.parse({
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
     source: [],
+    ks: ticketListInputSchema.shape.ks.safeParse(params.get("ks") ?? undefined).data,
     search: params.get("q")?.slice(0, 100),
   });
 }
@@ -52,16 +54,19 @@ export default function FollowingPage() {
           ))}
         </span>
       }
-      filters={({ searchDraft, setSearchDraft, submitSearch, clearSearch }) => (
-        <TicketListSearch
-          draft={searchDraft}
-          onDraftChange={setSearchDraft}
-          onSubmit={submitSearch}
-          onClear={clearSearch}
-          placeholder="工单号 / 客户姓名 / 保单号 / 电话"
-        />
+      filters={({ query, setParam, searchDraft, setSearchDraft, submitSearch, clearSearch }) => (
+        <>
+          <KsFilter value={query.ks} change={(s) => setParam("ks", s)} />
+          <TicketListSearch
+            draft={searchDraft}
+            onDraftChange={setSearchDraft}
+            onSubmit={submitSearch}
+            onClear={clearSearch}
+            placeholder="工单号 / 客户姓名 / 保单号 / 电话"
+          />
+        </>
       )}
-      activeFilterCount={(q) => Number(!!q.search)}
+      activeFilterCount={(q) => Number(!!q.search) + Number(!!q.ks)}
       rowColor={(t) => colors[t.callLoss?.level ?? 0]}
       columns={columns}
       selection={selection}

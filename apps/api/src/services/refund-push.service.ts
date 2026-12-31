@@ -6,6 +6,7 @@ import {
   type WorkOrderPushInput,
 } from "@insuredesk/shared";
 import { Prisma } from "../generated/prisma/client.ts";
+import { intake } from "../kaisen/core.ts";
 import { writeBulkNotifications, writeOpsAlertNotifications } from "./notification.service.ts";
 import { stampFromPolicy, type TicketServiceDeps } from "./ticket.service.ts";
 import { requireTicketKindId } from "./ticket-kind.service.ts";
@@ -114,6 +115,7 @@ export async function pushRefundWorkOrder(
         },
       });
 
+      await intake(tx, ticket.id, input);
       await tx.processLog.create({
         data: {
           ticketId: ticket.id,

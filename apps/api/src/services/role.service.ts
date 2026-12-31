@@ -5,7 +5,7 @@ import type {
   RoleUpdatePermissionsData,
   RoleUpdateRequiredFieldsData,
 } from "@insuredesk/shared";
-import { EXTERNAL_ROLE_PERMISSIONS, isExternalRole } from "@insuredesk/shared";
+import { EXTERNAL_ROLE_PERMISSIONS, isExternalRole, KS_GRANTS } from "@insuredesk/shared";
 import { Prisma } from "../generated/prisma/client.ts";
 import { effectivePermissions } from "./auth.service.ts";
 import type { TicketServiceDeps } from "./ticket.service.ts";
@@ -138,7 +138,26 @@ export async function setSystemCallLoss(
   actorId: string,
   roleId: string,
   enabled: boolean,
+  grants?: Array<(typeof KS_GRANTS)[number]>,
 ) {
+  if (grants) {
+    return prisma.$transaction(async (tx) => {
+      const [r] = await tx.$queryRaw<
+        Array<{ permissions: string[] }>
+      >`SELECT permissions FROM roles r WHERE r.id=${roleId} AND r.system AND EXISTS (SELECT 1 FROM users u WHERE u.id=${actorId} AND u.active AND u."roleId"=r.id) FOR UPDATE`;
+      if (!r) return false;
+      const keep = r.permissions.filter(
+        (p) => p !== "call_loss.manage" && !KS_GRANTS.some((g) => g === p),
+      );
+      await tx.role.update({
+        where: { id: roleId },
+        data: {
+          permissions: [...new Set([...keep, ...grants, ...(enabled ? ["call_loss.manage"] : [])])],
+        },
+      });
+      return true;
+    });
+  }
   const count = await prisma.$executeRaw`
     UPDATE roles AS r
     SET permissions = CASE WHEN ${enabled}

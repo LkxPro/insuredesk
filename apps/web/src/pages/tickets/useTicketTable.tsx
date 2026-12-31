@@ -2,6 +2,7 @@ import type { AppRouter } from "@insuredesk/api";
 import {
   BATCH_ASSIGN_LIMIT,
   isTicketInFlight,
+  ksListLabel,
   TICKET_FIELDS,
   TICKET_SOURCE_LABELS,
   type TicketListQuery,
@@ -87,6 +88,11 @@ export function useTicketTable(following = false) {
             onClick={(event) => event.stopPropagation()}
           >
             {ticket.workOrderNumber}
+            {ticket.ksStage && (
+              <div className="text-xs font-medium text-teal-700">
+                {["退费异常（凯森）", ksListLabel(ticket.ksStage)].filter(Boolean).join(" · ")}
+              </div>
+            )}
           </Link>
         ),
       },
@@ -181,7 +187,7 @@ export function useTicketTable(following = false) {
                       )}
                     </>
                   )}
-                  {canProcess && isTicketInFlight(ticket.status) && (
+                  {!ticket.ksStage && canProcess && isTicketInFlight(ticket.status) && (
                     <Button
                       variant="ghost"
                       size="sm"

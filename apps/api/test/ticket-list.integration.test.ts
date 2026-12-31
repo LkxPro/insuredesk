@@ -84,6 +84,62 @@ describe("ticket list (Testcontainers)", () => {
     return created;
   }
 
+  it("凯森归属互斥全覆盖，四个阶段共用列表与跟进数据范围", async () => {
+    const ids = new Map<string, string>();
+    try {
+      for (const stage of [
+        "none",
+        "other",
+        "collect",
+        "wait",
+        "reserve",
+        "verify",
+        "review",
+        "failed",
+        "paid",
+        "closed",
+      ]) {
+        const t = await makeTicket(
+          {},
+          {
+            status: stage === "closed" ? "completed" : "assigned",
+            assigneeId: seeded.users.cs1.id,
+          },
+        );
+        ids.set(stage, t.id);
+        if (stage !== "none")
+          await prisma.ksCase.create({
+            data: {
+              ticketId: t.id,
+              stage,
+              entity: stage === "other" ? "OTHER" : "KAISEN",
+              payChannel: "银行",
+              mode: "cash",
+            },
+          });
+      }
+      for (const list of [manager().ticket.list, frontline().ticket.myFollowing]) {
+        const load = async (ks?: "ks" | "non_ks" | "collect" | "wait" | "verify" | "failed") =>
+          (await list({ ks, source: [] })).items.map((t) => t.id).sort();
+        const all = await load(),
+          yes = await load("ks"),
+          no = await load("non_ks");
+        expect([...yes, ...no].sort()).toEqual(all);
+        expect(no).toEqual([ids.get("none"), ids.get("other")].sort());
+        expect(yes).toContain(ids.get("paid"));
+        expect(yes).toContain(ids.get("verify"));
+        expect(await load("collect")).toEqual([ids.get("collect")]);
+        expect(await load("wait")).toEqual([ids.get("wait"), ids.get("reserve")].sort());
+        expect(await load("verify")).toEqual([ids.get("verify"), ids.get("review")].sort());
+        expect(await load("failed")).toEqual([ids.get("failed")]);
+      }
+      expect((await manager().ticket.list({ ks: "ks", source: [] })).total).toBe(8);
+      expect((await frontline().ticket.myFollowing({ ks: "ks" })).total).toBe(7);
+    } finally {
+      await prisma.ksCase.deleteMany({ where: { ticketId: { in: [...ids.values()] } } });
+    }
+  });
+
   describe("basic listing", () => {
     it("returns non-deleted tickets, newest created first by default, with a total count", async () => {
       const first = await makeTicket({ customerName: "客户一" });
