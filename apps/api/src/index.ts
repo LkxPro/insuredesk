@@ -2,6 +2,8 @@ import "./load-env.ts";
 import { systemClock } from "./clock.ts";
 import { prisma } from "./db.ts";
 import { type Env, parseEnv } from "./env.ts";
+import { enabled, installStatuses } from "./kaisen/core.ts";
+import { startScheduler } from "./kaisen/scheduler.ts";
 import { buildServer } from "./server.ts";
 import { startCallbackDeliveryWorker } from "./services/callback-delivery.service.ts";
 import { startHuifuWorker } from "./services/huifu-worker.ts";
@@ -15,7 +17,14 @@ async function main() {
     process.exit(1);
   }
 
+  await installStatuses(prisma);
   const app = buildServer(env);
+  if (enabled()) {
+    const stop = startScheduler();
+    app.addHook("onClose", async () => {
+      await stop();
+    });
+  }
   const huifuWorker = startHuifuWorker({
     prisma,
     clock: systemClock,

@@ -1,5 +1,7 @@
 import {
   isRefundCallbackSuppressed,
+  KS_AGREED,
+  KS_LOST,
   TICKET_COMPLETION_REMARK_LIMIT,
   TICKET_FIELDS,
 } from "@insuredesk/shared";
@@ -91,11 +93,13 @@ export function ResolveTicketDialog({
               <SelectValue placeholder="请选择完结状态" />
             </SelectTrigger>
             <SelectContent>
-              {(options.data ?? []).map((status) => (
-                <SelectItem key={status.id} value={status.id}>
-                  {status.name}
-                </SelectItem>
-              ))}
+              {(options.data ?? [])
+                .filter((o) => o.id !== KS_AGREED && o.id !== KS_LOST)
+                .map((status) => (
+                  <SelectItem key={status.id} value={status.id}>
+                    {status.name}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </Field>

@@ -1,4 +1,5 @@
 import {
+  KS_GRANTS,
   roleCreateInputSchema,
   roleDeleteInputSchema,
   roleRenameInputSchema,
@@ -58,9 +59,11 @@ export const roleRouter = router({
     .mutation(({ input }) => renameRole(deps, input).catch(toTRPCError)),
 
   setSystemCallLoss: requirePermission("role.edit_permission")
-    .input(z.strictObject({ enabled: z.boolean() }))
+    .input(z.strictObject({ enabled: z.boolean(), grants: z.array(z.enum(KS_GRANTS)).optional() }))
     .mutation(async ({ ctx, input }) => {
-      if (!(await setSystemCallLoss(deps, ctx.user.id, ctx.user.roleId, input.enabled))) {
+      if (
+        !(await setSystemCallLoss(deps, ctx.user.id, ctx.user.roleId, input.enabled, input.grants))
+      ) {
         throw new TRPCError({ code: "FORBIDDEN", message: "仅系统管理员可调整本角色的呼损权限" });
       }
       return { enabled: input.enabled };

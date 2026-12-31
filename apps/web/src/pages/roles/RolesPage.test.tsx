@@ -181,8 +181,17 @@ describe("the role table", () => {
       const dialog = within(await screen.findByRole("dialog"));
       const box = dialog.getByRole("checkbox", { name: /管理呼损配置和线路/ });
       expect(box).toBeEnabled();
+      const grants = ["payout.reveal", "payout.export", "payout.proof"].map(
+        (p) => "permission-" + p,
+      );
+      expect(
+        dialog
+          .getAllByRole("checkbox")
+          .filter((b) => b !== box && !b.hasAttribute("disabled"))
+          .map((b) => b.id),
+      ).toEqual(grants);
       for (const other of dialog.getAllByRole("checkbox"))
-        if (other !== box) expect(other).toBeDisabled();
+        if (other !== box && !grants.includes(other.id)) expect(other).toBeDisabled();
       fireEvent.click(box);
       fireEvent.click(dialog.getByRole("button", { name: "保存" }));
       await waitFor(() =>

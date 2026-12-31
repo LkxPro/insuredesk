@@ -25,6 +25,7 @@ import type {
 } from "@/pages/ticket-surface/detail-navigation";
 import { StatusBadge } from "@/pages/ticket-surface/StatusBadge";
 import { TicketTimelineColumn } from "@/pages/ticket-surface/TicketTimelineColumn";
+import { TicketPayout } from "../kaisen/TicketPayout";
 import { AddCommentCard } from "./AddCommentCard";
 import { AddRelatedNoteCard } from "./AddRelatedNoteCard";
 import { AssignTicketDialog } from "./AssignTicketDialog";
@@ -286,11 +287,13 @@ export function TicketDetailPane({
                     {ticket.assigneeId ? "改派" : "分配"}
                   </Button>
                 )}
-                {hasPermission("ticket.process") && isTicketInFlight(ticket.status) && (
-                  <Button type="button" size="sm" onClick={() => setResolveOpen(true)}>
-                    完结工单
-                  </Button>
-                )}
+                {!ticket.ksStage &&
+                  hasPermission("ticket.process") &&
+                  isTicketInFlight(ticket.status) && (
+                    <Button type="button" size="sm" onClick={() => setResolveOpen(true)}>
+                      完结工单
+                    </Button>
+                  )}
                 {hasPermission("ticket.delete") && (
                   <Button
                     type="button"
@@ -340,6 +343,9 @@ export function TicketDetailPane({
                 <AlertTitle>保存失败</AlertTitle>
                 <AlertDescription>{editError.message}</AlertDescription>
               </Alert>
+            )}
+            {isRefund && !relatedMatch && !editing && (
+              <TicketPayout key={ticket.id} ticket={ticket} />
             )}
             <TicketInfoColumn
               ticket={ticket}

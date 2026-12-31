@@ -7,6 +7,7 @@ import {
   formatFirstResponseRequirement,
   formatFollowUpFrequency,
   isCreatorBackedSource,
+  ksGroups,
   nuclearBodyStatusSchema,
   prioritySchema,
   processLogActionSchema,
@@ -280,6 +281,7 @@ function lossInfo(
   };
 }
 const listInclude = {
+  ksCase: { select: { stage: true } },
   ...lossInclude,
   creator: { select: { name: true } },
   assignee: { select: { name: true } },
@@ -300,6 +302,7 @@ type TicketListRow = Prisma.TicketGetPayload<{ include: typeof listInclude }>;
 
 type TicketListFilters = Pick<
   TicketListQuery,
+  | "ks"
   | "status"
   | "kindId"
   | "channelId"
@@ -351,6 +354,17 @@ export async function buildTicketListWhere(
   now: Date,
 ): Promise<Prisma.TicketWhereInput> {
   const filters: Prisma.TicketWhereInput[] = [];
+  if (query.ks === "untagged")
+    filters.push({
+      source: "jb-insurance",
+      refundDetail: { isNot: null },
+      ksCase: { is: null },
+      status: { not: "completed" },
+    });
+  else if (query.ks === "non_ks")
+    filters.push({ OR: [{ ksCase: { is: null } }, { ksCase: { stage: "other" } }] });
+  else if (query.ks === "ks") filters.push({ ksCase: { is: { stage: { not: "other" } } } });
+  else if (query.ks) filters.push({ ksCase: { stage: { in: ksGroups[query.ks].stages } } });
   if (query.creatorId && query.creatorId.length > 0) {
     filters.push({
       source: { in: [...CREATOR_BACKED_SOURCES] },
@@ -544,6 +558,7 @@ function serializeTicketListItem(ticket: TicketListRow, now: Date) {
   return {
     id: ticket.id,
     workOrderNumber: ticket.workOrderNumber,
+    ...(ticket.ksCase && ticket.ksCase.stage !== "other" ? { ksStage: ticket.ksCase.stage } : {}),
     callLoss: lossInfo(ticket),
     createdAt: ticket.createdAt.toISOString(),
     source,
@@ -566,6 +581,7 @@ function serializeTicketListItem(ticket: TicketListRow, now: Date) {
 }
 
 const detailInclude = {
+  ksCase: { select: { stage: true } },
   ...lossInclude,
   creator: { select: { name: true } },
   assignee: { select: { name: true } },
@@ -666,6 +682,7 @@ function serializeTicketDetail(ticket: TicketWithDetail, now: Date) {
     slaPolicyId: ticket.slaPolicyId,
     slaPolicy: ticket.slaPolicy,
     kindKey: ticket.kind.key,
+    ...(ticket.ksCase && ticket.ksCase.stage !== "other" ? { ksStage: ticket.ksCase.stage } : {}),
     refundDetail:
       ticket.refundDetail === null
         ? null

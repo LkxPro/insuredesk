@@ -295,6 +295,7 @@ export async function createRefundCallbackDelivery(
   params: {
     ticket: { id: string; workOrderNumber: string };
     operatorUsername: string;
+    actualAmount?: string;
     remark: string;
   },
 ) {
@@ -310,7 +311,7 @@ export async function createRefundCallbackDelivery(
       sysOrderId: detail.sysOrderId,
       endorNo: detail.endorNo,
       workOrderNumber: params.ticket.workOrderNumber,
-      actualAmount: detail.expectedAmount,
+      actualAmount: params.actualAmount ?? detail.expectedAmount,
       compensationAmount: detail.compensationAmount,
       remark: params.remark,
       operator: params.operatorUsername,

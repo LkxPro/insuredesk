@@ -14,6 +14,8 @@ describe("NAV_ITEMS", () => {
       "ticket.create_external",
       "ticket.view",
       undefined,
+      "payout.manage",
+
       "call_loss.manage",
       "ticket_map.view",
       "user.view",
@@ -33,6 +35,7 @@ describe("visibleNavItems", () => {
       "/dashboard",
       "/tickets",
       "/tickets/following",
+      "/kaisen",
       "/ticket-map",
       "/users",
       "/external-accounts",

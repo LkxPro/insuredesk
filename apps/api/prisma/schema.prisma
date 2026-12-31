@@ -154,6 +154,7 @@ model Ticket {
   slaPolicy          SlaPolicy?             @relation(fields: [slaPolicyId], references: [id], onDelete: Restrict)
   importBatch        TicketImportBatch?     @relation(fields: [importBatchId], references: [id], onDelete: Restrict)
   complaintDetail    TicketComplaintDetail?
+  ksCase             KsCase?
   refundDetail       TicketRefundDetail?
   callbackDeliveries CallbackDelivery[]
   processLogs        ProcessLog[]
@@ -724,4 +725,101 @@ model CallLossBlocked {
   configVersion Int
   receivedAt DateTime @default(now()) @db.Timestamptz
   @@map("call_loss_blocked")
+}
+
+model KsCase {
+  ticketId String @id
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  entity String
+  payChannel String
+  mode String
+  stage String
+  confirmedBy String?
+  note String?
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+  transfers KsTransfer[]
+  @@index([stage,updatedAt])
+  @@map("ks_cases")
+}
+
+model KsTransfer {
+  id String @id @default(uuid())
+  ticketId String
+  case KsCase @relation(fields:[ticketId], references:[ticketId], onDelete: Restrict)
+  method String
+  cents Int
+  encrypted String
+  masked String
+  changeReason String?
+  amountReason String?
+  state String
+  creatorId String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  batchId String?
+  batch KsBatch? @relation(fields:[batchId], references:[id], onDelete: Restrict)
+  paidAt DateTime? @db.Timestamptz
+  resultAt DateTime? @db.Timestamptz
+  resultBy String?
+  resultNote String?
+  receipt KsProof?
+  remindedAt DateTime? @db.Timestamptz
+  @@index([ticketId,createdAt])
+  @@index([state,createdAt])
+  @@index([batchId])
+  @@map("ks_transfers")
+}
+
+model KsProof {
+  transferId String @id
+  transfer KsTransfer @relation(fields:[transferId],references:[id],onDelete:Restrict)
+  mime String
+  bytes Bytes
+  digest String @unique
+  actor String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@map("ks_proofs")
+}
+
+model KsBatch {
+  id String @id @default(uuid())
+  state String
+  count Int
+  total BigInt
+  createdBy String
+  financeId String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  oaNo String? @unique
+  connector String?
+  submittedAt DateTime? @db.Timestamptz
+  remindedAt DateTime? @db.Timestamptz
+  lastError String?
+  lastSync DateTime? @db.Timestamptz
+  transfers KsTransfer[]
+  @@index([state,createdAt])
+  @@map("ks_batches")
+}
+
+model KsSettings {
+  id Int @id
+  value Json
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  actor String
+  @@map("ks_settings")
+}
+
+model KsLog {
+  id String @id @default(cuid())
+  ticketId String?
+  batchId String?
+  transferId String?
+  actor String
+  event String
+  detail String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  @@index([ticketId,createdAt])
+  @@index([batchId,createdAt])
+  @@map("ks_logs")
 }

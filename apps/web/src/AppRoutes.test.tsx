@@ -108,6 +108,7 @@ describe("menu visibility per role persona", () => {
       "数据看板",
       "全部工单",
       "我跟进中的工单",
+      "凯森打款",
       "工单地图",
       "用户管理",
       "外部账号管理",

@@ -1,4 +1,5 @@
 import {
+  EXPLICIT_PERMISSIONS,
   MANAGEMENT_PERMISSION_GROUPS,
   PERMISSION_LABELS,
   type Permission,
@@ -23,7 +24,11 @@ export function PermissionChecklist({
   const selected = new Set(value);
 
   function toggle(permission: Permission, checked: boolean) {
-    if (!onChange || disabled || (systemOnly && permission !== "call_loss.manage")) {
+    if (
+      !onChange ||
+      disabled ||
+      (systemOnly && !EXPLICIT_PERMISSIONS.some((p) => p === permission))
+    ) {
       return;
     }
     const next = new Set(selected);
@@ -48,24 +53,29 @@ export function PermissionChecklist({
             )}
           </legend>
           <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-            {group.permissions.map((permission) => (
-              <div key={permission} className="flex items-start gap-2 text-sm">
-                <Checkbox
-                  id={`permission-${permission}`}
-                  className="mt-0.5"
-                  checked={selected.has(permission)}
-                  disabled={disabled || (systemOnly && permission !== "call_loss.manage")}
-                  onCheckedChange={(checked) => toggle(permission, checked === true)}
-                />
-                <label
-                  htmlFor={`permission-${permission}`}
-                  className="flex cursor-pointer flex-col"
-                >
-                  {PERMISSION_LABELS[permission]}
-                  <span className="font-mono text-xs text-muted-foreground">{permission}</span>
-                </label>
-              </div>
-            ))}
+            {group.permissions
+              .filter((p) => p !== "payout.finance")
+              .map((permission) => (
+                <div key={permission} className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    id={`permission-${permission}`}
+                    className="mt-0.5"
+                    checked={selected.has(permission)}
+                    disabled={
+                      disabled ||
+                      (systemOnly && !EXPLICIT_PERMISSIONS.some((p) => p === permission))
+                    }
+                    onCheckedChange={(checked) => toggle(permission, checked === true)}
+                  />
+                  <label
+                    htmlFor={`permission-${permission}`}
+                    className="flex cursor-pointer flex-col"
+                  >
+                    {PERMISSION_LABELS[permission]}
+                    <span className="font-mono text-xs text-muted-foreground">{permission}</span>
+                  </label>
+                </div>
+              ))}
           </div>
         </fieldset>
       ))}

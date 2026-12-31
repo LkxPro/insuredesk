@@ -2,6 +2,7 @@ import {
   channelCreateInputSchema,
   completionStatusCreateInputSchema,
   feedbackReceiveChannelCreateInputSchema,
+  kaisenReserveReasonCatalogSchemas,
   ticketCategoryCreateInputSchema,
   ticketKindCreateInputSchema,
   userFeedbackChannelCreateInputSchema,
@@ -20,6 +21,30 @@ import {
 } from "@/components/ui/sheet";
 import { trpc } from "@/lib/trpc";
 import { CatalogAdmin, type CatalogAdminConfig } from "./CatalogAdmin";
+
+const kaisenReserveReasonCatalog: CatalogAdminConfig = {
+  idPrefix: "kaisenReserveReason",
+  title: "改用备用金原因",
+  noun: "原因",
+  nameNoun: "原因",
+  subtitle: "凯森打款切换微信/支付宝备用金时只列启用项；停用不影响存量打款记录显示。",
+  emptyDescription: "新增一个原因后即可在备用金申请中选择。",
+  dialogDescription:
+    "新增、改名或停用后，备用金申请下拉框实时生效；历史打款记录保留提交时所选原因。",
+  createInputSchema: kaisenReserveReasonCatalogSchemas.createInputSchema,
+  hooks: {
+    useList: () => trpc.kaisenReserveReason.list.useQuery(),
+    useInvalidate: () => {
+      const utils = trpc.useUtils();
+      return () => void utils.kaisenReserveReason.invalidate();
+    },
+    useCreate: (opts) => trpc.kaisenReserveReason.create.useMutation(opts),
+    useUpdate: (opts) => trpc.kaisenReserveReason.update.useMutation(opts),
+    useSetActive: (opts) => trpc.kaisenReserveReason.setActive.useMutation(opts),
+    useReorder: (opts) => trpc.kaisenReserveReason.reorder.useMutation(opts),
+    useDelete: (opts) => trpc.kaisenReserveReason.delete.useMutation(opts),
+  },
+};
 
 const channelCatalog: CatalogAdminConfig = {
   idPrefix: "channel",
@@ -160,6 +185,7 @@ const ticketKindCatalog: CatalogAdminConfig = {
 
 const DICTIONARY_CATALOGS = [
   channelCatalog,
+  kaisenReserveReasonCatalog,
   ticketCategoryCatalog,
   completionStatusCatalog,
   userFeedbackChannelCatalog,
@@ -207,7 +233,7 @@ export function DictionaryPage() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">字典管理</h1>
         <p className="text-sm text-muted-foreground">
-          维护工单可选的目录项；改名全局生效，被工单使用中的目录项只能停用。
+          维护工单和打款可选项。工单字典改名全局生效，历史打款保留原原因。
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

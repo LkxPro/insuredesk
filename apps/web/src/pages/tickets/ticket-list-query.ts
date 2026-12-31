@@ -7,6 +7,7 @@ export function parseTicketListQuery(params: URLSearchParams): TicketListQuery {
   const candidate = {
     status: multi("status"),
     kindId: multi("kind"),
+    ks: params.get("ks") ?? undefined,
     channelId: multi("channel"),
     categoryId: multi("category"),
     completionStatusId: multi("completionStatus"),

@@ -1,0 +1,382 @@
+.ks {
+  font-size: 14px;
+  color-scheme: light;
+  line-height: 1.6;
+  color: var(--foreground);
+  --ks-main: light-dark(#146859, #76daca);
+  --ks-soft: color-mix(in srgb, var(--ks-main) 8%, var(--background));
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ks.ks-page {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: clamp(14px, 2.8vw, 36px);
+  background: color-mix(in srgb, var(--muted) 38%, var(--background));
+}
+.ks h1 {
+  font-weight: 650;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+.ks h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.ks .ks-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ks .ks-muted {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+}
+.ks .ks-note {
+  padding: 10px 12px;
+  background: var(--ks-soft);
+  border-radius: 7px;
+  color: var(--ks-main);
+  font-size: 13px;
+}
+.ks .ks-fail {
+  color: var(--destructive);
+  font-size: 13px;
+}
+.ks .ks-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 0 14px;
+  min-width: 0;
+}
+.ks .ks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+}
+.ks .ks-banks {
+  align-items: end;
+}
+.ks .ks-banks small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ks .ks-flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ks .ks-spread {
+  justify-content: space-between;
+}
+.ks .ks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.ks .ks-line {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.ks label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  min-width: 0;
+  font-weight: 500;
+}
+.ks .ks-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+.ks input:not([type="checkbox"]):not([hidden]),
+.ks select,
+.ks textarea {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  border: 1px solid var(--input);
+  border-radius: 7px;
+  background: var(--background);
+  padding: 8px 10px;
+  color: var(--foreground);
+}
+.ks input[type="checkbox"] {
+  accent-color: var(--ks-main);
+  width: 16px;
+  height: 16px;
+}
+.ks input:focus,
+.ks select:focus,
+.ks textarea:focus,
+.ks [tabindex]:focus-visible {
+  outline: 2px solid var(--ks-main);
+  outline-offset: 1px;
+}
+.ks .ks-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 13px;
+}
+.ks .ks-btn:hover:not(:disabled) {
+  background: var(--muted);
+}
+.ks .ks-btn.primary {
+  background: #116455;
+  color: white;
+  border-color: #116455;
+}
+.ks .ks-btn.primary:hover:not(:disabled) {
+  background: #0a5245;
+}
+.ks .ks-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ks .ks-tag {
+  display: inline-flex;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--ks-main);
+  background: var(--ks-soft);
+}
+.ks .ks-tag.warn {
+  background: color-mix(in srgb, #cd8312 14%, var(--card));
+  color: light-dark(#97570a, #f9ce83);
+}
+.ks .ks-table {
+  overflow: auto;
+}
+.ks table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  border-spacing: 0;
+  white-space: nowrap;
+}
+.ks th,
+.ks td {
+  border-bottom: 1px solid var(--border);
+  padding: 11px 12px;
+}
+.ks th {
+  color: var(--muted-foreground);
+  background: var(--muted);
+  font-weight: 500;
+}
+.ks tbody tr:hover {
+  background: var(--ks-soft);
+}
+.ks .ks-amount {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+.ks .ks-link {
+  color: var(--ks-main);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ks .ks-drop {
+  border: 1.5px dashed var(--ks-main);
+  border-radius: 9px;
+  padding: 16px;
+  background: var(--ks-soft);
+  text-align: center;
+  cursor: pointer;
+}
+.ks summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.ks details[open] > summary {
+  margin-bottom: 10px;
+}
+.ks .ks-wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.ks .ks-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  gap: 12px;
+}
+.ks .ks-metric {
+  border-left: 2px solid var(--border);
+  padding-left: 14px;
+}
+.ks .ks-metric:first-child {
+  border-color: var(--ks-main);
+}
+.ks .ks-ident {
+  font:
+    12px ui-monospace,
+    monospace;
+  color: var(--muted-foreground);
+  word-break: break-all;
+}
+
+.ks code {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.dark .ks {
+  color-scheme: dark;
+  --ks-main: #76daca;
+}
+.ks .ks-period {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+.ks .ks-period > .ks-flow {
+  align-items: flex-end;
+}
+.ks .ks-period .ks-btn[aria-pressed="true"] {
+  background: var(--ks-soft);
+  border-color: var(--ks-main);
+  color: var(--ks-main);
+}
+.ks .ks-search {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ks .ks-overview {
+  container-type: inline-size;
+}
+.ks .ks-summary {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@container (max-width: 940px) {
+  .ks .ks-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 480px) {
+  .ks .ks-summary {
+    grid-template-columns: 1fr;
+  }
+}
+.ks .ks-summary .ks-card {
+  margin: 0;
+}
+.ks .ks-summary strong {
+  display: block;
+  margin: 8px 0;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 650;
+}
+.ks .ks-summary .ks-card:first-child {
+  background: var(--ks-soft);
+  color: var(--ks-main);
+}
+.ks .ks-reserves {
+  container-type: inline-size;
+}
+.ks .ks-reserve-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  background: var(--ks-soft);
+  border-radius: 8px;
+  padding: 14px;
+}
+.ks .ks-reserve-stats strong {
+  color: var(--ks-main);
+  font-size: 18px;
+}
+.ks .ks-reserve-note {
+  min-width: 180px;
+  max-width: 280px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ks .ks-reserves .ks-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@container (max-width: 910px) {
+  .ks .ks-reserve-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ks .ks-reserve-stats > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+.ks .ks-oa-label {
+  display: inline-block;
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+}
+.ks .ks-oa-steps {
+  margin-inline-start: 6px;
+  padding-inline-start: 18px;
+  border-left: 2px solid var(--border);
+}
+.ks .ks-oa-steps li {
+  position: relative;
+  padding-block: 6px;
+}
+.ks .ks-oa-steps li::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: -23px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ks-main);
+}
+.ks .ks-oa-now {
+  color: var(--ks-main);
+  font-weight: 600;
+}
+.ks .ks-oa-steps time {
+  margin-inline-start: 8px;
+}
+
+.ks .ks-pager select {
+  width: auto;
+  min-width: 90px;
+}
+.ks .ks-pager {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ks .ks-detail-search {
+  flex: 1 1 420px;
+  max-width: 560px;
+}

@@ -1,5 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { isExternalRole, type Permission, POSITIVE_PERMISSIONS } from "@insuredesk/shared";
+import {
+  EXPLICIT_PERMISSIONS,
+  isExternalRole,
+  type Permission,
+  POSITIVE_PERMISSIONS,
+} from "@insuredesk/shared";
 import * as bcrypt from "bcryptjs";
 import type { PrismaClient } from "../generated/prisma/client.ts";
 
@@ -20,7 +25,7 @@ export function effectivePermissions(role: {
 }): Permission[] {
   if (!role.system) return role.permissions as Permission[];
   const permissions: Permission[] = [...POSITIVE_PERMISSIONS];
-  if (role.permissions.includes("call_loss.manage")) permissions.push("call_loss.manage");
+  for (const p of EXPLICIT_PERMISSIONS) if (role.permissions.includes(p)) permissions.push(p);
   return permissions;
 }
 

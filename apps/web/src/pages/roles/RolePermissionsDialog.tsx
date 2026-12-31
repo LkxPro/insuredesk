@@ -1,4 +1,5 @@
 import type { Permission, TicketCreateFieldKey } from "@insuredesk/shared";
+import { KS_GRANTS } from "@insuredesk/shared";
 import { AlertCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -49,7 +50,13 @@ export function RolePermissionsDialog({
     onSuccess: async ({ enabled }) => {
       await Promise.all([utils.auth.me.invalidate(), utils.role.list.invalidate()]);
       if (!enabled) await utils.callLoss.invalidate();
-      toast.success(enabled ? "已开启管理员呼损管理权限" : "已关闭管理员呼损管理权限");
+      toast.success(
+        KS_GRANTS.some((p) => permissions.includes(p) !== role?.permissions.includes(p))
+          ? "已更新管理员显式权限"
+          : enabled
+            ? "已开启管理员呼损管理权限"
+            : "已关闭管理员呼损管理权限",
+      );
       onOpenChange(false);
     },
   });
@@ -81,11 +88,11 @@ export function RolePermissionsDialog({
           <DialogDescription>
             {role &&
               (role.system && canEdit
-                ? "仅可修改呼损管理权限。保存后对本角色下的所有管理员生效。"
+                ? "仅可修改呼损和凯森显式权限。保存后对本角色下的所有管理员生效。"
                 : canEdit
                   ? `勾选「${role.name}」可用的权限点，保存后自成员下一次请求起生效。`
                   : role.system
-                    ? `「${role.name}」是系统角色，仅该角色的管理员可修改呼损管理权限。`
+                    ? `「${role.name}」是系统角色，仅该角色的管理员可修改呼损和凯森显式权限。`
                     : `「${role.name}」的权限清单（无编辑权限，仅可查看）。`)}
           </DialogDescription>
         </DialogHeader>
@@ -138,7 +145,15 @@ export function RolePermissionsDialog({
               onClick={() => {
                 if (!role) return;
                 if (role.system) {
-                  systemGrant.mutate({ enabled: permissions.includes("call_loss.manage") });
+                  const changed = KS_GRANTS.some(
+                    (p) => permissions.includes(p) !== role.permissions.includes(p),
+                  );
+                  systemGrant.mutate({
+                    enabled: permissions.includes("call_loss.manage"),
+                    ...(changed
+                      ? { grants: KS_GRANTS.filter((p) => permissions.includes(p)) }
+                      : {}),
+                  });
                   return;
                 }
                 Promise.all([

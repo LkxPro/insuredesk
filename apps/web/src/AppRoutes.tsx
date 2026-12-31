@@ -43,6 +43,7 @@ const SlaPage = lazy(() => import("@/pages/sla/SlaPage").then((m) => ({ default:
 const TicketMapPage = lazy(() =>
   import("@/pages/ticket-map/TicketMapPage").then((m) => ({ default: m.TicketMapPage })),
 );
+const KaisenPage = lazy(() => import("@/pages/kaisen/KaisenPage"));
 const FollowingPage = lazy(() => import("@/pages/tickets/FollowingPage"));
 const CallLossPage = lazy(() => import("@/pages/call-loss/CallLossPage"));
 const TicketsPage = lazy(() =>
@@ -69,6 +70,8 @@ const PAGES: Record<NavPath, ReactElement> = {
   "/dashboard": suspense(<DashboardPage />),
   "/external-tickets": suspense(<ExternalTicketsPage />),
   "/tickets/following": suspense(<FollowingPage />),
+  "/kaisen": suspense(<KaisenPage />),
+
   "/call-loss/settings": suspense(<CallLossPage />),
   "/tickets": suspense(<TicketsPage />),
   "/ticket-map": suspense(<TicketMapPage />),

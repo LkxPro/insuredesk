@@ -5,6 +5,7 @@ import {
   prioritySchema,
   ticketSourceSchema,
 } from "./enums.ts";
+import { ksFilter } from "./kaisen.ts";
 import { REFUND_AMOUNT_PATTERN } from "./refund-push.ts";
 import { ticketAddressInputSchema } from "./ticket-address.ts";
 import {
@@ -328,6 +329,7 @@ const multiFilter = <T extends z.ZodTypeAny>(schema: T) =>
   z.array(schema).or(schema.transform((value): z.output<T>[] => [value]));
 
 export const ticketListInputSchema = z.object({
+  ks: ksFilter.optional(),
   status: multiFilter(ticketDisplayStatusSchema).optional(),
   /** 渠道目录引用筛选；停用渠道也可选，仍能查到其存量工单。 */
   channelId: multiFilter(z.string().min(1)).optional(),

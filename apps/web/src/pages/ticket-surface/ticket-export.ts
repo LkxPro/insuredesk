@@ -16,6 +16,7 @@ export function buildTicketExportUrl(
   });
   // 多选筛选以逗号连接；空数组 = 不过滤，来源除外（缺省排除归档单，空选须
   // 显式下传覆盖缺省）
+  if (query.ks) params.set("ks", query.ks);
   for (const key of [
     "status",
     "kindId",

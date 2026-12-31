@@ -203,6 +203,24 @@ components:
             $ref: '#/components/schemas/RefundTrade'
           minItems: 1
           maxItems: 50
+        merchantCode:
+          type: string
+          description: 经营主体编码，凯森使用配置允许的值
+        businessEntity:
+          type: string
+          description: 经营主体别名，与主编码冲突时须核实
+        economicEntity:
+          type: string
+          description: 兼容经济主体字段
+        paymentChannel:
+          type: string
+          description: 支付通道
+        payChannel:
+          type: string
+          description: 支付通道兼容字段
+        refundType:
+          type: string
+          description: negotiated 协商退费、cash 现金价值、full 全额
         holderName:
           type: string
           description: 投保人姓名（须为未脱敏可用联系信息）
