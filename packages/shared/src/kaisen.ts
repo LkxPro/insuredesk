@@ -65,6 +65,7 @@ export const ksConfigSchema = z.object({
   autoBatch: z.boolean().default(true),
   callback: z.boolean().default(true),
   autoOA: z.boolean().default(true),
+  autoApprove: z.boolean().default(true),
   autoResult: z.boolean().default(true),
   manual: z.boolean().default(true),
   reserve: z.boolean().default(true),

@@ -90,6 +90,7 @@ const push = async (i, extra = {}) => {
 };
 let cfg = ksConfigSchema.parse({
   autoOA: false,
+  autoApprove: false,
   callback: true,
   authorized: ["KAISEN"],
 
@@ -136,7 +137,15 @@ try {
     grants: KS_GRANTS.filter((p) => p !== "payout.finance"),
   });
   const defaults = (await admin.kaisen.settings()).config;
-  for (const key of ["callback", "intake", "reserve", "autoOA", "autoResult", "autoBatch"])
+  for (const key of [
+    "callback",
+    "intake",
+    "reserve",
+    "autoOA",
+    "autoApprove",
+    "autoResult",
+    "autoBatch",
+  ])
     assert.equal(defaults[key], true);
   assert.deepEqual(defaults.authorized, ["KAISEN", "凯森"]);
   await runOA(defaults, new Date());
@@ -155,6 +164,8 @@ try {
   });
   const saved = (await admin.kaisen.settings()).config;
   assert.equal(saved.autoOA, false);
+  assert.equal(saved.autoApprove, false);
+  await assert.rejects(() => set({ autoApprove: true }), /自动审批人名单/);
   assert.equal(saved.callback, false);
   assert.equal(ksConfigSchema.parse({}).callback, true);
   for (const key of Object.keys(legacy)) assert(!(key in saved));
@@ -871,6 +882,13 @@ try {
     assert.equal(instances, 1);
     assert.equal(contacts, 1);
     assert.equal(approvalCalls, 0);
+    process.env.KS_OA_AUTO_APPROVE_OPEN_IDS = "ou_test";
+    await set({ autoApprove: false });
+    const offReads = reads;
+    await sync(manualBatch);
+    assert.equal(reads, offReads + 1);
+    assert.equal(approvalCalls, 0);
+    await set({ autoApprove: true });
     process.env.KS_OA_AUTO_APPROVE_OPEN_IDS = "unlisted";
     await sync(manualBatch);
     assert.equal(approvalCalls, 0);
@@ -907,8 +925,9 @@ try {
     );
     await sync(manualBatch);
     assert.equal(approvalCalls, 2);
+    await set({ autoApprove: false });
     delete process.env.KS_OA_AUTO_APPROVE_OPEN_IDS;
-    console.log("PASS 审批白名单、缺 UUID 拒绝、错误脱敏、成功刷新和防重");
+    console.log("PASS 指定节点开关关闭与恢复、审批白名单、缺 UUID 拒绝、错误脱敏、成功刷新和防重");
     assert.equal(await progressCount(), 2);
     const listed = await admin.kaisen.overview({ page: 1, q: manualBatch });
     assert.equal(listed.batches[0].oaProgress.pending[0].nodeName, "部门负责人");

@@ -20,6 +20,8 @@ import { allow, auth, config, decrypt, enabled, includes, log } from "./core.ts"
 import { connected, dispatch, sync } from "./oa.ts";
 import { ensure, yuan } from "./rules.ts";
 
+const settingsInput = ksConfigSchema.extend({ autoApprove: z.boolean().optional() });
+
 const internal = protectedProcedure.use(({ ctx, next }) => {
   allow(enabled() && !ctx.user.isExternal);
   return next({ ctx });
@@ -155,13 +157,19 @@ export const ksRouter = router({
       take: 12,
     }),
   })),
-  configure: admin.input(ksConfigSchema).mutation(({ ctx, input }) =>
+  configure: admin.input(settingsInput).mutation(({ ctx, input: submitted }) =>
     prisma.$transaction(async (tx) => {
       allow(auth(ctx.user, "role.edit_permission"));
       const old = await config(tx);
-      ensure(!input.autoOA || old.autoOA || connected().native, "未配置原生 OA");
+      const input = { ...submitted, autoApprove: submitted.autoApprove ?? old.autoApprove };
+      const ready = connected();
       ensure(
-        !input.autoResult || old.autoResult || connected().hook || connected().details,
+        !input.autoApprove || old.autoApprove || ready.autoApprove,
+        "请先配置原生 OA 和自动审批人名单",
+      );
+      ensure(!input.autoOA || old.autoOA || ready.native, "未配置原生 OA");
+      ensure(
+        !input.autoResult || old.autoResult || ready.hook || ready.details,
         "请先配置回传令牌或 OA 明细映射",
       );
       ensure(

@@ -102,6 +102,49 @@ it("无原生 OA 时仅显示核心设置，直接展示待组批队列", async 
   );
   expect(screen.queryByText(/模拟|自动提 OA|自动读取结果|财务经办人|协商少退/)).toBeNull();
 });
+it.each(["hidden", "enable", "manual"] as const)("指定节点自动审批设置 %s", async (mode) => {
+  const manual = mode === "manual";
+  const config = ksConfigSchema.parse({ autoOA: manual, autoApprove: manual, autoResult: manual });
+  renderApp({
+    path: "/kaisen",
+    role: TEST_ROLES.ADMIN,
+    trpc: {
+      "kaisen.overview": {
+        config,
+        pending: [],
+        pendingCount: 0,
+        batches: [],
+        count: 0,
+        next: null,
+      },
+      "kaisen.settings": {
+        config,
+        connected: { native: true, autoApprove: mode !== "hidden", details: true, hook: false },
+        logs: [],
+      },
+      "kaisen.configure": () => config,
+    },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "模块设置" }));
+  const reset = await screen.findByRole("button", { name: "切回人工 OA" });
+  if (mode === "hidden") {
+    expect(screen.queryByLabelText("指定节点自动审批")).toBeNull();
+    return;
+  }
+  const toggle = screen.getByLabelText("指定节点自动审批");
+  expect(toggle).toHaveProperty("checked", manual);
+  fireEvent.click(manual ? reset : toggle);
+  expect(toggle).toHaveProperty("checked", !manual);
+  fireEvent.click(screen.getByText("保存模块设置"));
+  await waitFor(() =>
+    expect(callsTo("kaisen.configure")[0]?.input).toMatchObject({
+      autoApprove: !manual,
+      autoOA: false,
+      autoResult: false,
+      autoBatch: true,
+    }),
+  );
+});
 function show(stage: string, lost = 0, reasons = ["三方代为投诉", "首次商户号打款失败"]) {
   renderApp({
     path: "/tickets/t1",

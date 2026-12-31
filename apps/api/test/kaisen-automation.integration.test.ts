@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, it, vi } from "vitest";
 import { config } from "../src/kaisen/core.ts";
-import { runOA, sync } from "../src/kaisen/oa.ts";
+import { connected, runOA, sync } from "../src/kaisen/oa.ts";
 import { startIntegrationHarness } from "./integration-harness.ts";
 
 it("新配置、显式关闭、审批归属、指定节点、失败降级与刷新防重", async () => {
@@ -12,6 +12,7 @@ it("新配置、显式关闭、审批归属、指定节点、失败降级与刷�
     expect(initial).toMatchObject({
       autoBatch: true,
       autoOA: true,
+      autoApprove: true,
       autoResult: true,
       callback: true,
       intake: true,
@@ -67,7 +68,7 @@ it("新配置、显式关闭、审批归属、指定节点、失败降级与刷�
     expect(http).not.toHaveBeenCalled();
     const off = { autoOA: false, autoResult: false, callback: false, authorized: [] };
     await db.ksSettings.create({ data: { id: 1, value: off, actor: "test" } });
-    expect(await config(db)).toMatchObject(off);
+    expect(await config(db)).toMatchObject({ ...off, autoApprove: false });
     await db.ksBatch.create({
       data: {
         id,
@@ -84,10 +85,26 @@ it("新配置、显式关闭、审批归属、指定节点、失败降级与刷�
     vi.stubEnv("KS_APPROVAL_CODE", code);
     vi.stubEnv("KS_OA_OPEN_ID", randomUUID());
     vi.stubEnv("KS_OA_FIELDS", JSON.stringify({ batch: "a", total: "b", count: "c" }));
-    vi.stubEnv("KS_OA_AUTO_APPROVE_OPEN_IDS", "");
+    vi.stubEnv("KS_OA_AUTO_APPROVE_OPEN_IDS", undefined);
+    expect(connected().autoApprove).toBe(false);
+    vi.stubEnv("KS_OA_AUTO_APPROVE_OPEN_IDS", " , , ");
+    expect(connected().autoApprove).toBe(false);
     await sync(id);
     expect(calls).toBe(0);
     vi.stubEnv("KS_OA_AUTO_APPROVE_OPEN_IDS", user);
+    expect(connected().autoApprove).toBe(true);
+    await db.ksSettings.update({
+      where: { id: 1 },
+      data: { value: { ...off, autoApprove: false } },
+    });
+    const disabledReads = reads;
+    await sync(id);
+    expect(reads).toBe(disabledReads + 1);
+    expect(calls).toBe(0);
+    await db.ksSettings.update({
+      where: { id: 1 },
+      data: { value: { ...off, autoApprove: true } },
+    });
     await sync(id);
     expect(calls).toBe(1);
     expect(

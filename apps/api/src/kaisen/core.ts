@@ -31,7 +31,14 @@ export async function config(tx: Tx) {
   // Only new installations inherit the enabled defaults. Preserve missing legacy flags.
   const current = ksConfigSchema.parse(
     stored && typeof stored === "object" && !Array.isArray(stored)
-      ? { autoOA: false, autoResult: false, callback: false, authorized: [], ...stored }
+      ? {
+          autoOA: false,
+          autoApprove: false,
+          autoResult: false,
+          callback: false,
+          authorized: [],
+          ...stored,
+        }
       : (stored ?? {}),
   );
   // 旧模拟配置不能继承为真实的外部提报授权。
